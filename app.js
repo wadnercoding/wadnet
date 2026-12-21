@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.9.1';
+const VERSION='1.9.2';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=(m,ms=2200)=>{const t=$('toast');t.textContent=m;t.classList.add('in');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('in'),ms);};
@@ -252,7 +252,7 @@ const thread=$('thread');
 const atBottom=()=>setTimeout(()=>scrollTo({top:document.body.scrollHeight,behavior:'smooth'}),30);
 function emptyChat(){if(S.chat.length||thread.querySelector('.msg,.results'))return;thread.querySelector('.empty-chat')?.remove();
   const L=!!S.lab||hasProf(),K=!!aiCfg().key,P=hasProf()?S.prof:null,F=P&&P.goals[P.focus];
-  if(!L){thread.insertAdjacentHTML('beforeend',`<div class="empty-chat start"><div class="logo">W</div><b>Welcome to Wadnet</b><p class="small">Wadnet answers from what it knows about you and keeps you on track toward your goals. Start one of two ways:</p>
+  if(!L){thread.insertAdjacentHTML('beforeend',`<div class="empty-chat start"><div class="logo">W</div><b>Welcome to Wadner Labs</b><p class="small">Wadnet answers from what it knows about you and keeps you on track toward your goals. Start one of two ways:</p>
     <div class="starts"><button class="start-opt" data-start="wiz">${I('spark')}<span><b>Answer a few questions</b><small>About 2 minutes. Best if you're new: no files needed.</small></span>${I('chevr','sm')}</button>
       <button class="start-opt" data-start="file">${I('db')}<span><b>Load your data file</b><small>Already have a Wadnet .json file? Load it in Settings.</small></span>${I('chevr','sm')}</button></div>
     <p class="small muted">You can do both, and change or remove either later in Settings → Your data.</p></div>`);
@@ -402,9 +402,9 @@ function editConn(id){closeSheet();const c=conns().find(x=>x.id===id)||{id:'',pr
 /* ---------- composer ---------- */
 const q=$('q');let pending=[],busy=0;
 function drawChip(){const c=aiCfg(),on=aiOn();$('modelrow').hidden=!on;if(!on){sync();return;}const k=kindOf(c.model);
-  $('modelchip').innerHTML=`${I(k==='video'?'video':k==='image'?'file':'spark','sm')}<span>${esc(c.name||PROV[c.prov]||'AI')}</span><b>${esc(c.model||'pick a model')}</b>${I('chevd','sm')}`;q.placeholder=k==='image'?'Describe the image to make':k==='video'?'Describe the video to make':'Ask Wadnet';sync();}
+  $('modelchip').innerHTML=`${I(k==='video'?'video':k==='image'?'file':'spark','sm')}<span>${esc(c.name||PROV[c.prov]||'AI')}</span><b>${esc(c.model||'pick a model')}</b>${I('chevd','sm')}`;q.placeholder=k==='image'?'Describe the image to make':k==='video'?'Describe the video to make':'Ask Wadner';sync();}
 function aiOn(){return $('aitog').getAttribute('aria-pressed')==='true'&&!!aiCfg().key;}
-function setMode(on){$('aitog').setAttribute('aria-pressed',on?'true':'false');localStorage.setItem(MODEK,on?'1':'0');q.placeholder='Ask Wadnet';drawChip();}
+function setMode(on){$('aitog').setAttribute('aria-pressed',on?'true':'false');localStorage.setItem(MODEK,on?'1':'0');q.placeholder='Ask Wadner';drawChip();}
 $('modelchip').onclick=pickModel;
 $('aitog').onclick=()=>{if(!aiCfg().key){toast('Add an AI key in Settings to turn on AI');return;}setMode(!aiOn());};
 function grow(){q.style.height='auto';q.style.height=Math.min(150,q.scrollHeight)+'px';sync();}
@@ -526,8 +526,8 @@ function drawUps(){const box=$('ups');if(!box)return;box.innerHTML=S.ups.length?
   box.querySelectorAll('.item').forEach(el=>el.querySelector('[data-d]').onclick=()=>{if(confirm('Delete this source update?')){S.ups=S.ups.filter(u=>u.id!==el.dataset.id);DB.set('ups',S.ups);buildDocs();drawUps();}});}
 /* ---------- navigation ---------- */
 /* The app is Wadnet. A data file can name its home screen (Wadner Labs for its owner). */
-const appName=()=>String(((S.lab||{}).about_this_file||{}).app_title||'').trim().slice(0,40)||'Wadnet';
-const TITLES={chat:'Wadnet',notes:'Notes',rem:'Reminders',settings:'Settings'};
+const appName=()=>String(((S.lab||{}).about_this_file||{}).app_title||'').trim().slice(0,40)||'Wadner Labs';
+const TITLES={chat:'Wadner Labs',notes:'Notes',rem:'Reminders',settings:'Settings'};
 function go(v){document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('.dock [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));
   document.body.classList.toggle('chat',v==='chat');$('gear').classList.toggle('on',v==='settings');$('title').textContent=v==='chat'?appName():TITLES[v];const db=document.querySelector('.dr-top b');if(db)db.textContent=appName();
   if(v==='notes')drawNotes();if(v==='rem')drawRems();if(v==='settings'){labState();drawConns();drawUps();}if(v==='chat'){emptyChat();sync();atBottom();}else scrollTo(0,0);}
