@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.9.0';
+const VERSION='1.9.1';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=(m,ms=2200)=>{const t=$('toast');t.textContent=m;t.classList.add('in');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('in'),ms);};
@@ -402,9 +402,9 @@ function editConn(id){closeSheet();const c=conns().find(x=>x.id===id)||{id:'',pr
 /* ---------- composer ---------- */
 const q=$('q');let pending=[],busy=0;
 function drawChip(){const c=aiCfg(),on=aiOn();$('modelrow').hidden=!on;if(!on){sync();return;}const k=kindOf(c.model);
-  $('modelchip').innerHTML=`${I(k==='video'?'video':k==='image'?'file':'spark','sm')}<span>${esc(c.name||PROV[c.prov]||'AI')}</span><b>${esc(c.model||'pick a model')}</b>${I('chevd','sm')}`;q.placeholder=k==='image'?'Describe the image to make':k==='video'?'Describe the video to make':'Ask Wadner Labs';sync();}
+  $('modelchip').innerHTML=`${I(k==='video'?'video':k==='image'?'file':'spark','sm')}<span>${esc(c.name||PROV[c.prov]||'AI')}</span><b>${esc(c.model||'pick a model')}</b>${I('chevd','sm')}`;q.placeholder=k==='image'?'Describe the image to make':k==='video'?'Describe the video to make':'Ask Wadnet';sync();}
 function aiOn(){return $('aitog').getAttribute('aria-pressed')==='true'&&!!aiCfg().key;}
-function setMode(on){$('aitog').setAttribute('aria-pressed',on?'true':'false');localStorage.setItem(MODEK,on?'1':'0');q.placeholder='Ask Wadner';drawChip();}
+function setMode(on){$('aitog').setAttribute('aria-pressed',on?'true':'false');localStorage.setItem(MODEK,on?'1':'0');q.placeholder='Ask Wadnet';drawChip();}
 $('modelchip').onclick=pickModel;
 $('aitog').onclick=()=>{if(!aiCfg().key){toast('Add an AI key in Settings to turn on AI');return;}setMode(!aiOn());};
 function grow(){q.style.height='auto';q.style.height=Math.min(150,q.scrollHeight)+'px';sync();}
@@ -525,9 +525,11 @@ function drawUps(){const box=$('ups');if(!box)return;box.innerHTML=S.ups.length?
   <div class="acts"><button class="danger" data-d>${I('trash','sm')}Delete</button></div></div>`).join(''):'<p class="small muted">None yet. On any answer, tap Source, or select part of it and tap Source.</p>';
   box.querySelectorAll('.item').forEach(el=>el.querySelector('[data-d]').onclick=()=>{if(confirm('Delete this source update?')){S.ups=S.ups.filter(u=>u.id!==el.dataset.id);DB.set('ups',S.ups);buildDocs();drawUps();}});}
 /* ---------- navigation ---------- */
-const TITLES={chat:'Wadner Labs',notes:'Notes',rem:'Reminders',settings:'Settings'};
+/* The app is Wadnet. A data file can name its home screen (Wadner Labs for its owner). */
+const appName=()=>String(((S.lab||{}).about_this_file||{}).app_title||'').trim().slice(0,40)||'Wadnet';
+const TITLES={chat:'Wadnet',notes:'Notes',rem:'Reminders',settings:'Settings'};
 function go(v){document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('.dock [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));
-  document.body.classList.toggle('chat',v==='chat');$('gear').classList.toggle('on',v==='settings');$('title').textContent=TITLES[v];
+  document.body.classList.toggle('chat',v==='chat');$('gear').classList.toggle('on',v==='settings');$('title').textContent=v==='chat'?appName():TITLES[v];const db=document.querySelector('.dr-top b');if(db)db.textContent=appName();
   if(v==='notes')drawNotes();if(v==='rem')drawRems();if(v==='settings'){labState();drawConns();drawUps();}if(v==='chat'){emptyChat();sync();atBottom();}else scrollTo(0,0);}
 $('gear').onclick=()=>go(document.querySelector('#v-settings').hidden?'settings':'chat');
 function curChat(){return S.chats.find(c=>c.id===S.cur);}
@@ -585,7 +587,7 @@ async function checkUpdate(manual){if(!swReg){if(manual)toast('Updates work once
     const r=await fetch('app.js?check='+Date.now(),{cache:'no-store'});const v=((await r.text()).match(/const VERSION='([^']+)'/)||[])[1];
     if(v&&v!==VERSION)updateReady();else if(manual)toast('You have the latest version ('+VERSION+')');}
   catch(e){if(manual)toast('Could not check: no internet?');}}
-function status(){const c=aiCfg();drawChip();$('pill-data').classList.toggle('on',!!S.lab||hasProf());$('pill-data').lastChild.textContent=S.lab?'Data':hasProf()?'Profile':'No data';
+function status(){const c=aiCfg();drawChip();{const n=appName(),db=document.querySelector('.dr-top b');if(db)db.textContent=n;if(document.body.classList.contains('chat'))$('title').textContent=n;}$('pill-data').classList.toggle('on',!!S.lab||hasProf());$('pill-data').lastChild.textContent=S.lab?'Data':hasProf()?'Profile':'No data';
   $('aitog').disabled=false;if(!c.key)setMode(false);else setMode(localStorage.getItem(MODEK)!=='0');}
 
 /* ---------- start ---------- */
