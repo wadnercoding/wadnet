@@ -105,7 +105,8 @@ function lkAsk(o){return new Promise(done=>{
   el.querySelector('h2').textContent=o.title;el.querySelector('.lock-sub').textContent=o.sub||'';
   const inp=el.querySelector('input'),msg=el.querySelector('.lock-msg'),btn=el.querySelector('.lock-form button'),
     bioB=el.querySelector('[data-bio]'),fg=el.querySelector('[data-forgot]'),cn=el.querySelector('[data-cancel]');
-  inp.setAttribute('aria-label',word('Passcode'));btn.textContent=o.button||word('Unlock');
+  if(o.text){inp.removeAttribute('inputmode');inp.removeAttribute('pattern');inp.maxLength=128;inp.classList.add('lock-text');}
+  inp.setAttribute('aria-label',o.text?word('Password'):word('Passcode'));btn.textContent=o.button||word('Unlock');
   bioB.textContent=word('Use Face ID or Touch ID');fg.textContent=word('Forgot passcode?');cn.textContent=word('Cancel');
   document.body.appendChild(el);lkHideRest(true);
   let working=false,timer=0;
@@ -119,7 +120,7 @@ function lkAsk(o){return new Promise(done=>{
     if(r===true){if(o.counts)lkFails.ok();finish(v);return;}
     inp.value='';if(o.counts)lkFails.bad();if(wait())msg.dataset.w='1';else msg.textContent=r;shake();inp.focus();};
   el.querySelector('form').onsubmit=e=>{e.preventDefault();submit();};
-  inp.oninput=()=>{const c=inp.value.replace(/\D/g,'').slice(0,12);if(c!==inp.value)inp.value=c;if(!wait())msg.textContent='';
+  inp.oninput=()=>{if(o.text){msg.textContent='';return;}const c=inp.value.replace(/\D/g,'').slice(0,12);if(c!==inp.value)inp.value=c;if(!wait())msg.textContent='';
     if(o.len&&c.length===o.len)submit();};
   const tryBio=async auto=>{try{if(await LK.bio()){lkFails.ok();finish(true);}}
     catch(e){if(!auto)msg.textContent=word('Face ID or Touch ID didn\u2019t work. Use your passcode.');}};
@@ -159,6 +160,29 @@ async function lkNewCode(title){
 async function lkVerify(title){const c=LK.conf();if(!c)return true;
   return !!(await lkAsk({title,sub:word('Enter your passcode'),len:c.len,counts:true,cancel:true,bio:!!(c.cred&&c.wk&&c.wk.bio),
     check:async v=>await LK.check(v)||word('Wrong passcode')}));}
+
+/* backups: always encrypted with a password chosen when saving (PBKDF2-SHA-256, 600,000 rounds, then AES-GCM 256).
+   A backup file can sit in iCloud Drive or anywhere else, so it needs a password longer than a passcode. */
+async function lkBackupKey(pass,salt,iter){
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},
+    await crypto.subtle.importKey('raw',lkEnc.encode(pass),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+async function lkSealBackup(obj,pass){const salt=lkRand(16),iv=lkRand(12),iter=600000;
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await lkBackupKey(pass,salt,iter),lkEnc.encode(JSON.stringify(obj)));
+  return {app:'wadnet',encrypted:{v:1,cipher:'AES-GCM-256',kdf:'PBKDF2-SHA-256',iter,salt:lkB64(salt),iv:lkB64(iv)},data:lkB64(ct)};}
+async function lkOpenBackup(j,pass){const e=j.encrypted;
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:lkUnb64(e.iv)},await lkBackupKey(pass,lkUnb64(e.salt),Math.min(+e.iter||600000,5e6)),lkUnb64(j.data));
+  return JSON.parse(lkDec.decode(pt));}
+async function lkNewPass(){
+  const a=await lkAsk({title:word('Backup password'),sub:word('At least 8 characters. You need it to restore this backup, and it can\u2019t be recovered.'),
+    text:true,cancel:true,button:word('Next'),check:async v=>v.length>=8||word('Use at least 8 characters')});
+  if(!a)return null;
+  const b=await lkAsk({title:word('Enter it again'),sub:'',text:true,cancel:true,button:word('Done'),
+    check:async v=>v===a||word('Those don\u2019t match. Try again.')});
+  return b?a:null;}
+async function lkAskBackup(j){let out=null;
+  const ok=await lkAsk({title:word('Backup password'),sub:word('Enter the password you chose when you saved this backup'),text:true,cancel:true,button:word('Open'),
+    check:async v=>{try{out=await lkOpenBackup(j,v);return true;}catch(e){return word('Wrong password');}}});
+  return ok?out:null;}
 
 /* lock when the app opens, and when it comes back after the chosen time away */
 if(LK.on())lkScreen();else lkOpenNow();

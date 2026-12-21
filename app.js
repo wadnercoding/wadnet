@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.12.0';
+const VERSION='1.13.0';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=(m,ms=2200)=>{const t=$('toast');t.textContent=m;t.classList.add('in');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('in'),ms);};
@@ -514,14 +514,20 @@ async function loadLabFile(e){const f=e.target.files[0];e.target.value='';if(!f)
 $('conn-add').onclick=()=>editConn('');
 const enc=async a=>{const o={...a};if(a.blob){o.blobB64=b64(await a.blob.arrayBuffer());o.blobType=a.blob.type;delete o.blob;}return o;};
 const dec=a=>{const o={...a};if(a.blobB64){const bin=atob(a.blobB64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);o.blob=new Blob([u],{type:a.blobType||''});delete o.blobB64;delete o.blobType;}return o;};
-$('exp').onclick=async()=>{$('exp-state').textContent='Preparing…';
+$('exp').onclick=async()=>{const st=$('exp-state');st.textContent='';
+  const pass=await lkNewPass();if(!pass)return;st.textContent='Encrypting…';
   const notes=await Promise.all(S.notes.map(async n=>({...n,atts:await Promise.all((n.atts||[]).map(enc))})));
   const data={app:'wadnet',version:VERSION,exported:new Date().toISOString(),profile:S.prof,notes,reminders:S.rems,source_updates:S.ups};
-  const file=new File([JSON.stringify(data)],'wadnet-notes.json',{type:'application/json'});$('exp-state').textContent='';
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Wadner Labs notes'});$('exp-state').textContent='Saved. Restore it from Settings if you ever need to.';return;}}catch(e){if(e.name==='AbortError')return;}
-  const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download='wadnet-notes.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
-  $('exp-state').textContent='Downloaded wadnet-notes.json. Keep it somewhere safe, such as iCloud Drive.';};
-$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='wadnet')throw new Error('That isn\'t a Wadner Labs backup.');
+  let sealed;try{sealed=await lkSealBackup(data,pass);}catch(e){st.textContent='Could not encrypt the backup.';return;}
+  const file=new File([JSON.stringify(sealed)],'wadnet-notes.json',{type:'application/json'});
+  /* a fresh tap to save: the share sheet needs one, and encrypting took a moment */
+  st.innerHTML='<span>Your encrypted backup is ready.</span> <button class="btn sm pri" id="exp-save">Save the file</button>';
+  $('exp-save').onclick=async()=>{
+    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Wadner Labs backup'});st.textContent='Saved. Restore it from Settings with its password.';return;}}catch(e){if(e.name==='AbortError')return;}
+    const u=URL.createObjectURL(file),l=document.createElement('a');l.href=u;l.download='wadnet-notes.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+    st.textContent='Downloaded wadnet-notes.json (encrypted). Keep it somewhere safe, such as iCloud Drive, and remember its password.';};};
+$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{let j=JSON.parse(await f.text());if(j.app!=='wadnet')throw new Error('That isn\'t a Wadner Labs backup.');
+    if(j.encrypted){j=await lkAskBackup(j);if(!j)return;if(j.app!=='wadnet')throw new Error('That isn\'t a Wadner Labs backup.');}
     const str=(v,n)=>String(v??'').slice(0,n),clean1=n=>({id:str(n.id,40)||uid(),title:str(n.title,200)||'Untitled',text:str(n.text,200000),tags:Array.isArray(n.tags)?n.tags.map(x=>str(x,40)).slice(0,20):[],created:+n.created||Date.now(),updated:+n.updated||Date.now(),atts:Array.isArray(n.atts)?n.atts:[]});
     j.notes=(j.notes||[]).map(clean1);j.reminders=(j.reminders||[]).filter(r=>r&&okDate(r.date)).map(r=>({id:str(r.id,40)||uid(),title:str(r.title,200),date:r.date,time:okTime(r.time)?r.time:'09:00',note:str(r.note,5000),done:!!r.done,created:+r.created||Date.now(),...(r.kind==='checkin'?{kind:'checkin'}:{}),...(r.repeat==='weekly'?{repeat:'weekly'}:{})}));
     j.source_updates=(j.source_updates||[]).map(u=>({id:str(u.id,40)||uid(),section:str(u.section,60),title:str(u.title,200),text:str(u.text,20000),from:str(u.from,500),at:+u.at||Date.now(),applied:!!u.applied}));

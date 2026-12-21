@@ -246,6 +246,7 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
 .lock h2{margin:0;font-size:21px}.lock-sub{margin:0;color:var(--muted);font-size:14.5px}
 .lock-form{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;margin-top:8px}
 .lock-form input{font:inherit;font-size:24px;letter-spacing:.35em;text-align:center;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:100%;box-sizing:border-box}
+.lock-form input.lock-text{font-size:18px;letter-spacing:normal}
 .lock-form input:focus{outline:2px solid var(--brand);outline-offset:1px}
 .lock-msg{min-height:1.4em;margin:0;color:var(--bad);font-size:14px}
 .lock .btn{width:100%;padding:12px 14px}
@@ -339,7 +340,7 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
     </div>
     <div class="card">
       <h3 style="margin-top:0">Back up</h3>
-      <p class="small">Saves your notes, reminders, source updates and attachments as <span class="kbd">wadnet-notes.json</span>. Choose <b>Save to Files</b> and pick a folder, such as iCloud Drive.</p>
+      <p class="small">Saves your notes, reminders, source updates, profile and attachments as <span class="kbd">wadnet-notes.json</span>, encrypted with a password you choose. Choose <b>Save to Files</b> and pick a folder, such as iCloud Drive. Without the password the backup can't be opened, so keep it somewhere safe.</p>
       <div class="row"><button class="btn pri" id="exp">Save a backup</button><label class="btn">Restore a backup<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
       <p class="small muted" id="exp-state"></p>
     </div>
