@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.11.0';
+const VERSION='1.12.0';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=(m,ms=2200)=>{const t=$('toast');t.textContent=m;t.classList.add('in');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('in'),ms);};
@@ -35,15 +35,25 @@ $('attach-l').insertAdjacentHTML('afterbegin',I('plus'));$('send').innerHTML=I('
 /* ---------- storage: IndexedDB on this device only ---------- */
 const DB={db:null,
   open(){return this.db?Promise.resolve(this.db):new Promise((ok,no)=>{const r=indexedDB.open('wadnet',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{this.db=r.result;ok(this.db);};r.onerror=()=>no(r.error);});},
-  async get(k){const db=await this.open();return new Promise((ok,no)=>{const r=db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});},
-  async set(k,v){const db=await this.open();return new Promise((ok,no)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok();t.onerror=()=>no(t.error);});},
+  async raw(k){const db=await this.open();return new Promise((ok,no)=>{const r=db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});},
+  /* with the app lock on, values are stored encrypted (lock.js) */
+  async get(k){const v=await this.raw(k);return lkIsSealed(v)?lkOpen(v):v;},
+  async set(k,v,plain){const db=await this.open();const s=!plain&&LK.key&&LK.on()&&v!=null?await lkSeal(v):v;
+    return new Promise((ok,no)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(s,k);t.oncomplete=()=>ok();t.onerror=()=>no(t.error);});},
+  async keys(){const db=await this.open();return new Promise((ok,no)=>{const r=db.transaction('kv').objectStore('kv').getAllKeys();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});},
   async clear(){const db=await this.open();return new Promise(ok=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').clear();t.oncomplete=()=>ok();});}};
 const S={lab:null,prof:null,notes:[],rems:[],chat:[],docs:[],ups:[],chats:[],cur:null};
 const AIK='wadnet.ai',MODEK='wadnet.aimode';
 const CK='wadnet.conns',AK='wadnet.active';
 const PROV={anthropic:'Anthropic (Claude)',openai:'OpenAI (ChatGPT)',gemini:'Google Gemini',deepseek:'DeepSeek',compat:'Other (OpenAI-compatible)'};
-const conns=()=>{try{return JSON.parse(localStorage.getItem(CK)||'null')||[];}catch(e){return [];}};
-const saveConns=l=>localStorage.setItem(CK,JSON.stringify(l));
+/* AI services and keys: encrypted like the rest when the app lock is on; kept in memory once unlocked */
+let CONNS=null;
+const conns=()=>{if(CONNS)return CONNS;try{const v=JSON.parse(localStorage.getItem(CK)||'null');return lkIsSealed(v)?[]:(v||[]);}catch(e){return [];}};
+const saveConns=(l,plain)=>{CONNS=l;if(!plain&&LK.key&&LK.on())return lkSeal(l,true).then(s=>localStorage.setItem(CK,JSON.stringify(s)));
+  localStorage.setItem(CK,JSON.stringify(l));return Promise.resolve();};
+async function loadConns(){try{const v=JSON.parse(localStorage.getItem(CK)||'null');CONNS=lkIsSealed(v)?await lkOpen(v):(v||[]);}catch(e){CONNS=null;}}
+/* encrypt (or decrypt) everything stored, after turning the lock on (or before turning it off) */
+async function reseal(plain){for(const k of await DB.keys()){const v=await DB.get(k);await DB.set(k,v,plain);}await saveConns(conns(),plain);}
 const active=()=>{try{return JSON.parse(localStorage.getItem(AK)||'null')||{};}catch(e){return {};}};
 const setActive=(conn,model)=>localStorage.setItem(AK,JSON.stringify({conn,model}));
 const defModel=p=>p==='anthropic'?'claude-sonnet-5-5':p==='deepseek'?'deepseek-flash':'';
@@ -518,7 +528,7 @@ $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
     const ids=new Set(S.notes.map(n=>n.id)),rids=new Set(S.rems.map(r=>r.id));let a=0;(j.notes||[]).forEach(n=>{if(!ids.has(n.id)){S.notes.push({...n,atts:(n.atts||[]).map(dec)});a++;}});(j.reminders||[]).forEach(r=>{if(!rids.has(r.id)){S.rems.push(r);a++;}});const uids=new Set(S.ups.map(u=>u.id));(j.source_updates||[]).forEach(u=>{if(!uids.has(u.id)){S.ups.push(u);a++;}});await DB.set('ups',S.ups);drawUps();if(j.profile&&!hasProf()){await saveProf(j.profile);a++;}
     await saveAll();drawNotes();drawRems();drawDue();toast(a+' item'+(a===1?'':'s')+' restored');}catch(err){alert(err.message);}};
 $('wipe').onclick=async()=>{if(!confirm('Erase everything Wadner Labs keeps on this phone: your profile, the loaded data file copy, notes, reminders, chats and AI keys? Save a backup first. This can\'t be undone.'))return;
-  await DB.clear();localStorage.removeItem(CK);localStorage.removeItem(AK);LK.off();drawLock();S.lab=null;S.prof=null;S.notes=[];S.rems=[];S.chat=[];S.ups=[];S.chats=[];S.cur=null;drawUps();buildDocs();labState();drawConns();drawNotes();drawRems();drawDue();status();renderChat();toast('Erased');};
+  await DB.clear();localStorage.removeItem(CK);localStorage.removeItem(AK);CONNS=null;LK.off();drawLock();S.lab=null;S.prof=null;S.notes=[];S.rems=[];S.chat=[];S.ups=[];S.chats=[];S.cur=null;drawUps();buildDocs();labState();drawConns();drawNotes();drawRems();drawDue();status();renderChat();toast('Erased');};
 
 function markApplied(){const done=new Set(((S.lab||{}).my_wadnet_notes||{}).applied_update_ids||[]);let n=0;S.ups.forEach(u=>{if(done.has(u.id)&&!u.applied){u.applied=true;n++;}});if(n){DB.set('ups',S.ups);toast(n+' source update'+(n>1?'s are':' is')+' now in your data file');}}
 function drawUps(){const box=$('ups');if(!box)return;box.innerHTML=S.ups.length?S.ups.map(u=>`<div class="item" data-id="${esc(u.id)}"><div class="h"><b>${esc(u.title)}</b><span class="meta">${u.applied?'In the lab':'Waiting'}</span></div><div class="meta">${esc(u.section)} · ${new Date(u.at).toLocaleDateString(LOC(),{month:'short',day:'numeric'})}</div><div class="body">${esc(u.text.length>300?u.text.slice(0,300)+'…':u.text)}</div>
@@ -678,19 +688,23 @@ function nextDay(dow){const d=new Date();d.setHours(12,0,0,0);const k=(dow-d.get
 async function drawLock(){const box=$('lock-box');if(!box)return;const c=LK.conf(),bioOk=await LK.bioAvailable();
   if(!c){box.innerHTML=`<div class="lk-row"><span><b>Off</b></span></div><div class="row"><button class="btn pri" id="lk-on">Set a passcode</button></div>`;
     $('lk-on').onclick=async()=>{const code=await lkNewCode();if(!code)return;await LK.set(code);
-      if(bioOk&&confirm('Also unlock with Face ID or Touch ID?'))await lockBio(true);drawLock();toast('App lock is on');};return;}
+      try{await reseal(false);}catch(e){toast('Could not encrypt everything. Try again.');}
+      if(bioOk&&confirm('Also unlock with Face ID or Touch ID?'))await lockBio(true);drawLock();toast('App lock is on. Your data is encrypted.');};return;}
   const DL=[[0,'Right away'],[1,'After 1 minute'],[5,'After 5 minutes'],[15,'After 15 minutes']];
-  box.innerHTML=`<div class="lk-row"><span><b>On</b> <span class="muted">${c.cred?'Passcode, Face ID or Touch ID':'Passcode'}</span></span></div>
+  box.innerHTML=`<div class="lk-row"><span><b>On</b> <span class="muted">${c.cred&&c.wk&&c.wk.bio?'Passcode, Face ID or Touch ID':'Passcode'}</span></span></div>
     <div class="lk-row"><label for="lk-delay">Lock when I leave the app</label><select id="lk-delay">${DL.map(([m,t])=>`<option value="${m}"${(c.delay||0)===m?' selected':''}>${t}</option>`).join('')}</select></div>
-    ${bioOk||c.cred?`<div class="lk-row"><span>Face ID or Touch ID</span><button class="btn sm" id="lk-bio">${c.cred?'Turn off':'Turn on'}</button></div>`:''}
+    ${bioOk||c.cred?`<div class="lk-row"><span>Face ID or Touch ID</span><button class="btn sm" id="lk-bio">${c.cred&&c.wk&&c.wk.bio?'Turn off':'Turn on'}</button></div>`:''}
     <div class="row"><button class="btn" id="lk-now">Lock now</button><button class="btn" id="lk-change">Change passcode</button><button class="btn danger ghost" id="lk-off">Turn off</button></div>`;
   $('lk-delay').onchange=e=>{LK.setDelay(+e.target.value);toast('Saved');};
   $('lk-now').onclick=()=>lkScreen();
   $('lk-change').onclick=async()=>{if(!await lkVerify(word('Change passcode')))return;const code=await lkNewCode(word('Choose a new passcode'));if(!code)return;await LK.set(code);drawLock();toast('Passcode changed');};
-  $('lk-off').onclick=async()=>{if(!await lkVerify(word('Turn off app lock')))return;LK.off();drawLock();toast('App lock is off');};
-  const b=$('lk-bio');if(b)b.onclick=async()=>{if(c.cred){if(!await lkVerify(word('Turn off Face ID or Touch ID')))return;LK.bioOff();drawLock();toast('Saved');}else{await lockBio(false);drawLock();}};}
+  $('lk-off').onclick=async()=>{if(!await lkVerify(word('Turn off app lock')))return;
+    if(!confirm('Turn off the app lock? Your data will no longer be encrypted on this phone.'))return;
+    try{await reseal(true);}catch(e){toast('Could not decrypt everything, so the lock stays on.');return;}LK.off();drawLock();toast('App lock is off');};
+  const b=$('lk-bio');if(b)b.onclick=async()=>{if(c.cred&&c.wk&&c.wk.bio){if(!await lkVerify(word('Turn off Face ID or Touch ID')))return;LK.bioOff();drawLock();toast('Saved');}else{await lockBio(false);drawLock();}};}
 async function lockBio(first){try{await LK.bioAdd();toast('Face ID or Touch ID is on');}
-  catch(e){if(!first||e.name!=='NotAllowedError')toast('Face ID or Touch ID couldn\'t be set up. Your passcode still works.');}}
+  catch(e){if(e.name==='NoPRF')toast('This phone can\'t use Face ID or Touch ID to unlock encrypted data. Your passcode still works.');
+    else if(!first||e.name!=='NotAllowedError')toast('Face ID or Touch ID couldn\'t be set up. Your passcode still works.');}}
 
 /* ---------- Settings → Your data ---------- */
 function drawData(){const box=$('data-box');if(!box)return;const L=S.lab,P=hasProf()?S.prof:null;
@@ -709,6 +723,10 @@ function drawData(){const box=$('data-box');if(!box)return;const L=S.lab,P=hasPr
 function labState(){drawData();}
 
 (async()=>{$('ver').textContent=VERSION;
+  await lkReady;
+  try{if(LK.upgradeWith){const code=LK.upgradeWith;delete LK.upgradeWith;await LK.set(code);await reseal(false);toast('Your data is now encrypted');}}
+  catch(e){toast('Could not encrypt your data. Try turning the app lock off and on.');}
+  await loadConns();
   try{S.lab=await DB.get('lab')||null;S.prof=(await DB.get('prof'))?cleanProf(await DB.get('prof')):null;S.notes=await DB.get('notes')||[];S.rems=await DB.get('rems')||[];S.ups=await DB.get('ups')||[];S.chats=await DB.get('chats')||[];S.cur=await DB.get('cur')||null;
     const old=await DB.get('chat');if(old&&old.length&&!S.chats.length){S.chats=[{id:uid(),created:old[0].at||Date.now(),updated:Date.now(),title:(old.find(x=>x.q)||{}).q||'Earlier chat',turns:old}];S.cur=S.chats[0].id;DB.set('chats',S.chats);DB.set('chat',[]);}
     S.cur=null;S.chat=[];DB.set('cur',null);}/* every launch opens a fresh chat; earlier chats stay in the drawer */catch(e){toast('Storage is unavailable in this browser mode.');}

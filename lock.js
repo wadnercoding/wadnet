@@ -1,36 +1,82 @@
-/* App lock: a passcode, and optionally Face ID or Touch ID, before the app shows anything.
-   It keeps other people out of the app on this phone. It does not encrypt the data stored on the phone.
-   Loaded after i18n.js (word, lang) and before app.js, so the lock covers the app before anything is drawn. */
-const LK_KEY='wadnet.lock',LK_FAIL='wadnet.lockfail',LK_UNL='wadnet.unl';
-const lkB64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
-const lkUnb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const LK={quiet:false,
-  conf(){try{const c=JSON.parse(localStorage.getItem(LK_KEY)||'null');return c&&c.hash?c:null;}catch(e){return null;}},
+/* App lock and encryption.
+   With the lock on, everything the app stores (profile, data file copy, notes, reminders, chats, AI keys) is encrypted on the phone
+   with a random 256-bit data key (AES-GCM). That key is stored only wrapped (encrypted) twice:
+   - by a key made from your passcode (PBKDF2-SHA-256, 310,000 rounds, random salt);
+   - optionally by a key from Face ID or Touch ID: the phone's passkey gives a secret (WebAuthn PRF) only after it checks your face or finger.
+   The passcode itself is never stored, and the app never sees your face or fingerprint: the phone checks them.
+   Nothing here is ever sent anywhere. Loaded after i18n.js (word) and before app.js, which waits for lkReady before reading its data. */
+const LK_KEY='wadnet.lock',LK_FAIL='wadnet.lockfail',LK_ITER=310000;
+const lkB64=buf=>{const u=buf instanceof Uint8Array?buf:new Uint8Array(buf);let s='';
+  for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);};
+const lkUnb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
+const lkRand=n=>crypto.getRandomValues(new Uint8Array(n));
+const lkEnc=new TextEncoder(),lkDec=new TextDecoder();
+
+/* values as JSON, keeping files (Blobs) and binary data */
+async function lkPack(v){
+  if(v instanceof Blob)return {__b:lkB64(await v.arrayBuffer()),t:v.type};
+  if(v instanceof ArrayBuffer)return {__ab:lkB64(v)};
+  if(ArrayBuffer.isView(v))return {__u8:lkB64(new Uint8Array(v.buffer,v.byteOffset,v.byteLength))};
+  if(Array.isArray(v)){const a=[];for(const x of v)a.push(await lkPack(x));return a;}
+  if(v&&typeof v==='object'){const o={};for(const k of Object.keys(v))o[k]=await lkPack(v[k]);return o;}
+  return v;}
+function lkUnpack(v){
+  if(Array.isArray(v))return v.map(lkUnpack);
+  if(v&&typeof v==='object'){if('__b' in v)return new Blob([lkUnb64(v.__b)],{type:v.t||''});if('__ab' in v)return lkUnb64(v.__ab).buffer;
+    if('__u8' in v)return lkUnb64(v.__u8);const o={};for(const k of Object.keys(v))o[k]=lkUnpack(v[k]);return o;}
+  return v;}
+const lkIsSealed=v=>!!(v&&typeof v==='object'&&v.__lk===2);
+/* encrypt a value with the data key. text:true gives strings only (for localStorage) */
+async function lkSeal(v,text){const iv=lkRand(12),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},LK.key,lkEnc.encode(JSON.stringify(await lkPack(v))));
+  return {__lk:2,iv:lkB64(iv),ct:text?lkB64(ct):ct};}
+async function lkOpen(s){if(!LK.key)throw new Error('locked');
+  const ct=typeof s.ct==='string'?lkUnb64(s.ct):s.ct;
+  return lkUnpack(JSON.parse(lkDec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:lkUnb64(s.iv)},LK.key,ct))));}
+
+const LK={quiet:false,key:null,
+  conf(){try{const c=JSON.parse(localStorage.getItem(LK_KEY)||'null');return c&&(c.wk||c.hash)?c:null;}catch(e){return null;}},
   on(){return !!this.conf();},
   save(c){localStorage.setItem(LK_KEY,JSON.stringify(c));},
-  async hash(code,salt,iter){
-    const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveBits']);
-    return lkB64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:lkUnb64(salt),iterations:iter},k,256));},
-  async set(code){const old=this.conf()||{},salt=lkB64(crypto.getRandomValues(new Uint8Array(16))),iter=310000;
-    this.save({v:1,salt,iter,hash:await this.hash(code,salt,iter),len:code.length,cred:old.cred||null,delay:old.delay||0});},
-  async check(code){const c=this.conf();if(!c)return true;const h=await this.hash(code,c.salt,c.iter);
-    let d=h.length^c.hash.length;for(let i=0;i<h.length;i++)d|=h.charCodeAt(i)^(c.hash.charCodeAt(i)||0);return d===0;},
-  off(){localStorage.removeItem(LK_KEY);localStorage.removeItem(LK_FAIL);},
+  async passKek(code,salt){const k=await crypto.subtle.importKey('raw',lkEnc.encode(code),'PBKDF2',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:lkUnb64(salt),iterations:LK_ITER},k,{name:'AES-GCM',length:256},false,['wrapKey','unwrapKey']);},
+  async bioKek(secret){const k=await crypto.subtle.importKey('raw',secret,'HKDF',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(32),info:lkEnc.encode('Wadner Labs lock')},k,{name:'AES-GCM',length:256},false,['wrapKey','unwrapKey']);},
+  async wrap(kek){const iv=lkRand(12);return {iv:lkB64(iv),ct:lkB64(await crypto.subtle.wrapKey('raw',this.key,kek,{name:'AES-GCM',iv}))};},
+  async unwrap(kek,w){return crypto.subtle.unwrapKey('raw',lkUnb64(w.ct),kek,{name:'AES-GCM',iv:lkUnb64(w.iv)},{name:'AES-GCM',length:256},true,['encrypt','decrypt']);},
+  /* first passcode: a new data key. Later: the same data key, wrapped with the new passcode */
+  async set(code){const old=this.conf()||{};if(!this.key)this.key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+    const salt=lkB64(lkRand(16));const wk={pass:await this.wrap(await this.passKek(code,salt))};
+    if(old.wk&&old.wk.bio&&old.cred){wk.bio=old.wk.bio;}
+    this.save({v:2,salt,len:code.length,delay:old.delay||0,cred:wk.bio?old.cred:null,bioSalt:wk.bio?old.bioSalt:null,wk});},
+  /* checks the passcode by unwrapping the data key with it; an old (unencrypted) lock is checked by its hash */
+  async check(code){const c=this.conf();if(!c)return true;
+    if(c.wk){try{const k=await this.unwrap(await this.passKek(code,c.salt),c.wk.pass);if(!this.key)this.key=k;return true;}catch(e){return false;}}
+    const h=lkB64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:lkUnb64(c.salt),iterations:c.iter},
+      await crypto.subtle.importKey('raw',lkEnc.encode(code),'PBKDF2',false,['deriveBits']),256));
+    if(h!==c.hash)return false;LK.upgradeWith=code;return true;},
+  off(){localStorage.removeItem(LK_KEY);localStorage.removeItem(LK_FAIL);this.key=null;},
   setDelay(m){const c=this.conf();if(c){c.delay=m;this.save(c);}},
   async bioAvailable(){try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());}
     catch(e){return false;}},
-  async bioAdd(){this.quiet=true;try{
-    const cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'Wadner Labs'},
-      user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'Wadner Labs lock',displayName:'Wadner Labs lock'},
+  /* the secret Face ID or Touch ID gives for this app (WebAuthn PRF) */
+  async bioSecret(credId,salt){const a=await navigator.credentials.get({publicKey:{challenge:lkRand(32),
+      allowCredentials:[{type:'public-key',id:credId}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
+    const r=(a.getClientExtensionResults().prf||{}).results;if(!r||!r.first)throw Object.assign(new Error('noprf'),{name:'NoPRF'});return r.first;},
+  async bioAdd(){if(!this.key)throw new Error('locked');this.quiet=true;try{
+    const salt=lkRand(32);
+    const cred=await navigator.credentials.create({publicKey:{challenge:lkRand(32),rp:{name:'Wadner Labs'},
+      user:{id:lkRand(16),name:'Wadner Labs lock',displayName:'Wadner Labs lock'},
       pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],timeout:60000,attestation:'none',
-      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'}}});
-    const c=this.conf();c.cred=lkB64(cred.rawId);this.save(c);}finally{setTimeout(()=>this.quiet=false,800);}},
-  bioOff(){const c=this.conf();if(c){c.cred=null;this.save(c);}},
-  async bio(){const c=this.conf();if(!c||!c.cred)return false;this.quiet=true;try{
-    const a=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),
-      allowCredentials:[{type:'public-key',id:lkUnb64(c.cred)}],userVerification:'required',timeout:60000}});
-    return !!(new Uint8Array(a.response.authenticatorData)[32]&4);/* the "user verified" flag */}
-    finally{setTimeout(()=>this.quiet=false,800);}}};
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},
+      extensions:{prf:{eval:{first:salt}}}}});
+    let secret=((cred.getClientExtensionResults().prf||{}).results||{}).first;
+    if(!secret)secret=await this.bioSecret(cred.rawId,salt);
+    const c=this.conf();c.wk.bio=await this.wrap(await this.bioKek(secret));c.cred=lkB64(cred.rawId);c.bioSalt=lkB64(salt);this.save(c);}
+    finally{setTimeout(()=>this.quiet=false,800);}},
+  bioOff(){const c=this.conf();if(c){c.cred=null;c.bioSalt=null;if(c.wk)delete c.wk.bio;this.save(c);}},
+  async bio(){const c=this.conf();if(!c||!c.cred||!c.wk||!c.wk.bio)return false;this.quiet=true;try{
+    const k=await this.unwrap(await this.bioKek(await this.bioSecret(lkUnb64(c.cred),lkUnb64(c.bioSalt))),c.wk.bio);
+    if(!this.key)this.key=k;return true;}finally{setTimeout(()=>this.quiet=false,800);}}};
 
 /* wrong tries: after 5, wait 30 s, then 1, 5 and 15 minutes */
 const lkFails={get(){try{return JSON.parse(localStorage.getItem(LK_FAIL)||'null')||{n:0,until:0};}catch(e){return {n:0,until:0};}},
@@ -68,8 +114,8 @@ function lkAsk(o){return new Promise(done=>{
     inp.disabled=btn.disabled=left>0;if(left>0){msg.textContent=word('Too many tries. Try again in')+' '+left+' s.';timer=setTimeout(wait,1000);return true;}
     if(msg.dataset.w){msg.textContent='';delete msg.dataset.w;}return false;};
   const shake=()=>{const b=el.querySelector('.lock-in');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');};
-  const submit=async()=>{const v=inp.value;if(working||!v||wait())return;working=true;let r;
-    try{r=await o.check(v);}catch(e){r=word('Something went wrong. Try again.');}working=false;
+  const submit=async()=>{const v=inp.value;if(working||!v||wait())return;working=true;btn.disabled=true;let r;
+    try{r=await o.check(v);}catch(e){r=word('Something went wrong. Try again.');}working=false;btn.disabled=false;
     if(r===true){if(o.counts)lkFails.ok();finish(v);return;}
     inp.value='';if(o.counts)lkFails.bad();if(wait())msg.dataset.w='1';else msg.textContent=r;shake();inp.focus();};
   el.querySelector('form').onsubmit=e=>{e.preventDefault();submit();};
@@ -84,20 +130,21 @@ function lkAsk(o){return new Promise(done=>{
   wait();setTimeout(()=>{if(!inp.disabled)inp.focus();},60);
   if(o.bio&&o.autoBio)setTimeout(()=>tryBio(true),250);});}
 
-/* forgot the passcode: Face ID or Touch ID still works; otherwise the only way in is to erase this app's data */
+/* forgot the passcode: Face ID or Touch ID still works; otherwise the data can't be decrypted, so the only way in is to erase it */
 async function lkForgot(){
   if(!confirm(word('Without your passcode, the only way back in is to erase everything Wadner Labs keeps on this phone: profile, data file copy, notes, reminders, chats and AI keys. You can then restore a backup. Erase now?')))return;
   if(!confirm(word('Erase everything? This can\u2019t be undone.')))return;
   try{if(typeof DB!=='undefined')await DB.clear();}catch(e){}
   Object.keys(localStorage).filter(k=>k.startsWith('wadnet.')&&k!=='wadnet.lang').forEach(k=>localStorage.removeItem(k));
-  try{sessionStorage.removeItem(LK_UNL);}catch(e){}
-  location.reload();}
+  LK.key=null;location.reload();}
 
-let lkLocked=false;
-async function lkScreen(){if(lkLocked||!LK.on())return;lkLocked=true;const c=LK.conf();
-  await lkAsk({title:word('Wadner Labs is locked'),sub:word(c.cred?'Use Face ID or Touch ID, or enter your passcode':'Enter your passcode'),
-    len:c.len,counts:true,bio:!!c.cred,autoBio:true,forgot:lkForgot,check:async v=>await LK.check(v)||word('Wrong passcode')});
-  lkLocked=false;try{sessionStorage.setItem(LK_UNL,String(Date.now()));}catch(e){}}
+let lkLocked=false,lkOpenNow=null;
+/* resolves once the app may read its data: right away with no lock, after the first unlock with one */
+const lkReady=new Promise(r=>lkOpenNow=r);
+async function lkScreen(){if(lkLocked||!LK.on())return;lkLocked=true;const c=LK.conf();const bio=!!(c.cred&&c.wk&&c.wk.bio);
+  await lkAsk({title:word('Wadner Labs is locked'),sub:word(bio?'Use Face ID or Touch ID, or enter your passcode':'Enter your passcode'),
+    len:c.len,counts:true,bio,autoBio:true,forgot:lkForgot,check:async v=>await LK.check(v)||word('Wrong passcode')});
+  lkLocked=false;lkOpenNow();}
 
 /* new passcode, typed twice */
 async function lkNewCode(title){
@@ -110,14 +157,11 @@ async function lkNewCode(title){
 
 /* ask for the current passcode (or Face ID / Touch ID) before changing the lock */
 async function lkVerify(title){const c=LK.conf();if(!c)return true;
-  return !!(await lkAsk({title,sub:word('Enter your passcode'),len:c.len,counts:true,cancel:true,bio:!!c.cred,
+  return !!(await lkAsk({title,sub:word('Enter your passcode'),len:c.len,counts:true,cancel:true,bio:!!(c.cred&&c.wk&&c.wk.bio),
     check:async v=>await LK.check(v)||word('Wrong passcode')}));}
 
-/* lock when the app opens, and when it comes back after the chosen time away (a reload just after unlocking doesn't ask again) */
-(()=>{if(!LK.on())return;
-  let recent=0;try{recent=+(sessionStorage.getItem(LK_UNL)||0);}catch(e){}
-  const nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0])||{};
-  if(!(nav.type==='reload'&&Date.now()-recent<60e3))lkScreen();})();
+/* lock when the app opens, and when it comes back after the chosen time away */
+if(LK.on())lkScreen();else lkOpenNow();
 let lkAway=0;
 document.addEventListener('visibilitychange',()=>{const c=LK.conf();if(!c||LK.quiet)return;
   if(document.visibilityState==='hidden'){lkAway=Date.now();if(!(c.delay>0))lkScreen();return;}
