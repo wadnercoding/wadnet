@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.7.0';
+const VERSION='1.8.0';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=(m,ms=2200)=>{const t=$('toast');t.textContent=m;t.classList.add('in');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('in'),ms);};
@@ -39,12 +39,15 @@ const DB={db:null,
 const S={lab:null,notes:[],rems:[],chat:[],docs:[],ups:[],chats:[],cur:null};
 const AIK='wadnet.ai',MODEK='wadnet.aimode';
 const CK='wadnet.conns',AK='wadnet.active';
-const PROV={anthropic:'Anthropic (Claude)',openai:'OpenAI (ChatGPT)',gemini:'Google Gemini',compat:'Other (OpenAI-compatible)'};
+const PROV={anthropic:'Anthropic (Claude)',openai:'OpenAI (ChatGPT)',gemini:'Google Gemini',deepseek:'DeepSeek',compat:'Other (OpenAI-compatible)'};
 const conns=()=>{try{return JSON.parse(localStorage.getItem(CK)||'null')||[];}catch(e){return [];}};
 const saveConns=l=>localStorage.setItem(CK,JSON.stringify(l));
 const active=()=>{try{return JSON.parse(localStorage.getItem(AK)||'null')||{};}catch(e){return {};}};
 const setActive=(conn,model)=>localStorage.setItem(AK,JSON.stringify({conn,model}));
-const defModel=p=>p==='anthropic'?'claude-sonnet-5-5':'';
+const defModel=p=>p==='anthropic'?'claude-sonnet-5-5':p==='deepseek'?'deepseek-flash':'';
+// DeepSeek: OpenAI-style API. deepseek-flash serves V4.1 Flash (reads images); deepseek-v4-pro serves V4 Pro (text only). Neither reads PDFs.
+const DS='https://api.deepseek.com',DS_MODELS=['deepseek-flash','deepseek-v4-pro'];
+const dsVision=m=>/flash/i.test(m||'');
 (()=>{if(localStorage.getItem(CK))return;let old={};try{old=JSON.parse(localStorage.getItem(AIK)||'{}');}catch(e){}const l=[];
   if(old.key){const id=uid(),p=old.prov||'anthropic',m=old.model||defModel(p);l.push({id,prov:p,name:PROV[p],key:old.key,base:old.base||'',models:m?[m]:[]});setActive(id,m);}
   saveConns(l);localStorage.removeItem(AIK);})();
@@ -184,19 +187,22 @@ function parts(text,atts){const imgs=[],pdfs=[],notes=[];
     else if(a.kind==='text')notes.push(`[Attached file "${a.name}"]\n${a.text}`);
     else notes.push(`[Attached file "${a.name}" (${a.mime||'unknown type'}): its contents can't be read here]`);});
   return {text:[...notes,text].filter(Boolean).join('\n\n'),imgs,pdfs};}
-function toProvider(prov,m){if(!m.imgs&&!m.pdfs)return m;const {text,imgs=[],pdfs=[]}=m;
+function toProvider(prov,m,model){if(!m.imgs&&!m.pdfs)return m;const {text,imgs=[],pdfs=[]}=m;
+  if(prov==='deepseek'){const vis=dsVision(model),skip=[...(vis?[]:imgs.map(()=>'a photo')),...pdfs.map(x=>'the PDF '+x.name)];
+    const note=skip.length?`\n\n[Not sent: ${skip.join(', ')}. ${vis?'DeepSeek can\'t read PDFs':'This DeepSeek model can\'t read attachments; switch to deepseek-flash for photos'}.]`:'';
+    return vis&&imgs.length?{role:m.role,content:[{type:'text',text:text+note},...imgs.map(x=>({type:'image_url',image_url:{url:`data:${x.mime};base64,${x.data}`}}))]}:{role:m.role,content:text+note};}
   if(prov==='anthropic')return {role:m.role,content:[...imgs.map(x=>({type:'image',source:{type:'base64',media_type:x.mime,data:x.data}})),...pdfs.map(x=>({type:'document',source:{type:'base64',media_type:'application/pdf',data:x.data}})),{type:'text',text}]};
   if(prov==='gemini')return {role:m.role,content:text,inline:[...imgs.map(x=>({inline_data:{mime_type:x.mime,data:x.data}})),...pdfs.map(x=>({inline_data:{mime_type:'application/pdf',data:x.data}}))]};
   return {role:m.role,content:[{type:'text',text},...imgs.map(x=>({type:'image_url',image_url:{url:`data:${x.mime};base64,${x.data}`}})),...pdfs.map(x=>({type:'file',file:{filename:x.name,file_data:'data:application/pdf;base64,'+x.data}}))]};}
 async function callAI(messages,sys,maxTokens=1500,cfg){const c=cfg||aiCfg();if(!c.key)throw new Error('Add your AI key in Settings first.');
   const prov=c.prov||'anthropic',model=c.model||defModel(prov);if(!model)throw new Error('Add a model to this AI service in Settings.');
-  messages=messages.map(m=>toProvider(prov,m));let r,j;
+  messages=messages.map(m=>toProvider(prov,m,model));let r,j;
   if(prov==='anthropic'){r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':c.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:maxTokens,system:sys,messages})});
     j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j?.error?.message||'HTTP '+r.status);return (j.content||[]).map(x=>x.text||'').join('');}
   if(prov==='gemini'){r=await fetch(`${GB}/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':c.key},
       body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:messages.map(m=>({role:m.role==='assistant'?'model':'user',parts:[...(m.inline||[]),{text:m.content}]}))})});
     j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j?.error?.message||'HTTP '+r.status);return ((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');}
-  const url=prov==='openai'?'https://api.openai.com/v1/chat/completions':(c.base||'').trim();let ok=false;try{ok=new URL(url).protocol==='https:';}catch(e){}if(!ok)throw new Error('Enter the provider\'s https API address in Settings.');
+  const url=prov==='openai'?'https://api.openai.com/v1/chat/completions':prov==='deepseek'?DS+'/chat/completions':(c.base||'').trim();let ok=false;try{ok=new URL(url).protocol==='https:';}catch(e){}if(!ok)throw new Error('Enter the provider\'s https API address in Settings.');
   r=await fetch(url,{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+c.key},body:JSON.stringify({model,messages:[{role:'system',content:sys},...messages]})});
   j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j?.error?.message||'HTTP '+r.status);return j.choices?.[0]?.message?.content||'';}
 const apiErr=async r=>{const j=await r.json().catch(()=>({}));return new Error(j?.error?.message||('HTTP '+r.status));};
@@ -342,7 +348,7 @@ async function listModels(c){let r,j;
   if(c.prov==='anthropic'){r=await fetch('https://api.anthropic.com/v1/models?limit=100',{headers:{'x-api-key':c.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}});if(!r.ok)throw await apiErr(r);j=await r.json();return (j.data||[]).map(m=>m.id);}
   if(c.prov==='gemini'){r=await fetch(`${GB}/models?pageSize=1000`,{headers:{'x-goog-api-key':c.key}});if(!r.ok)throw await apiErr(r);j=await r.json();
     return (j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).some(x=>/generateContent|predictLongRunning/.test(x))).map(m=>String(m.name).replace(/^models\//,''));}
-  const url=c.prov==='openai'?'https://api.openai.com/v1/models':compatURL(c,'/models');r=await fetch(url,{headers:{authorization:'Bearer '+c.key}});if(!r.ok)throw await apiErr(r);j=await r.json();
+  const url=c.prov==='openai'?'https://api.openai.com/v1/models':c.prov==='deepseek'?DS+'/models':compatURL(c,'/models');r=await fetch(url,{headers:{authorization:'Bearer '+c.key}});if(!r.ok)throw await apiErr(r);j=await r.json();
   const ids=(j.data||[]).map(m=>m.id);return c.prov==='openai'?ids.filter(x=>/^(gpt|o\d|chatgpt|sora)/.test(x)&&!/audio|realtime|transcribe|tts|embedding|search/.test(x)).sort():ids;}
 function editConn(id){closeSheet();const c=conns().find(x=>x.id===id)||{id:'',prov:'gemini',name:'',key:'',base:'',models:[]};
   const el=document.createElement('div');el.className='sheet-wrap';el.innerHTML=`<div class="sheet-back"></div><form class="sheet" role="dialog" aria-label="AI service"><div class="grab"></div>
@@ -354,11 +360,11 @@ function editConn(id){closeSheet();const c=conns().find(x=>x.id===id)||{id:'',pr
     <label class="field"><span>Models (one per line; the first is the default)</span><textarea name="models" autocapitalize="off" autocorrect="off" style="min-height:120px" placeholder="Tap Load models, or type model names">${esc((c.models||[]).join('\n'))}</textarea></label>
     <div class="row"><button class="btn" type="button" data-load>${I('upload','sm')}Load models</button><button class="btn" type="button" data-test>Test</button></div>
     <p class="small muted" data-st></p>
-    <p class="small muted">Model names with “image” make pictures (Gemini and OpenAI). Names with “veo” make videos (Gemini). Everything else chats. Your key stays on this iPhone and goes only to this service.</p>
+    <p class="small muted">Model names with “image” make pictures (Gemini and OpenAI). Names with “veo” make videos (Gemini). Everything else chats. DeepSeek: deepseek-flash is V4.1 Flash and reads photos; deepseek-v4-pro is V4 Pro, text only. Your key stays on this iPhone and goes only to this service.</p>
     <div class="row" style="margin-top:10px"><button class="btn pri" type="submit">${I('check','sm')}Save</button><button class="btn ghost" type="button" data-cancel>Cancel</button></div></form>`;
   document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('in'));const f=el.querySelector('form'),st=el.querySelector('[data-st]');
   const cur=()=>{const v=Object.fromEntries(new FormData(f));return {...c,prov:v.prov,name:v.name.trim()||PROV[v.prov].replace(/ \(.*/,''),base:v.base.trim(),key:v.key.trim()||(v.prov===c.prov?c.key:''),models:[...new Set(v.models.split(/[\n,]+/).map(s=>s.trim()).filter(Boolean))]};};
-  f.prov.onchange=()=>{el.querySelector('[data-base]').hidden=f.prov.value!=='compat';if(!f.name.value||Object.values(PROV).some(p=>p.replace(/ \(.*/,'')===f.name.value))f.name.value=PROV[f.prov.value].replace(/ \(.*/,'');};
+  f.prov.onchange=()=>{el.querySelector('[data-base]').hidden=f.prov.value!=='compat';if(f.prov.value==='deepseek'&&!f.models.value.trim())f.models.value=DS_MODELS.join('\n');if(!f.name.value||Object.values(PROV).some(p=>p.replace(/ \(.*/,'')===f.name.value))f.name.value=PROV[f.prov.value].replace(/ \(.*/,'');};
   if(!id)f.prov.onchange();
   el.querySelector('.sheet-back').onclick=closeSheet;el.querySelector('.sh-x').onclick=closeSheet;el.querySelector('[data-cancel]').onclick=closeSheet;
   el.querySelector('[data-load]').onclick=async()=>{const x=cur();if(!x.key){st.textContent='Paste the key first.';return;}st.textContent='Loading models…';
