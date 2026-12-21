@@ -231,6 +231,7 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
 .wz-seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}.wz-seg label{cursor:pointer}.wz-seg input{position:absolute;opacity:0}.wz-seg span{display:block;padding:8px 18px}.wz-seg input:checked+span{background:var(--brand);color:var(--on-brand)}
 .wz-rev{display:grid;gap:10px}.wz-rev div{border-bottom:1px solid var(--line);padding-bottom:8px}.wz-rev span{font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.wz-rev p{margin:2px 0 0}
 .wz-foot{display:flex;gap:10px;padding:10px 18px 0;max-width:560px;width:100%;margin:0 auto;border-top:1px solid var(--line)}.wz-foot [data-back]{margin-right:auto}.wz-foot [data-skip]{margin-left:auto}
+.lang-seg{display:flex;flex-wrap:wrap}.lang-seg label{flex:1 1 auto;text-align:center}
 .dsec{border-top:1px solid var(--line);padding:12px 0 4px}.dsec:first-child{border-top:0;padding-top:2px}.dh{display:flex;align-items:center;gap:8px}.dh b{flex:1}.dh svg{color:var(--brand)}
 
 .actbar{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 64px);z-index:90;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:14px;font-size:14.5px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
@@ -291,6 +292,11 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
 
   <!-- SETTINGS -->
   <section class="view" id="v-settings" hidden>
+    <div class="card" id="lang">
+      <h3 style="margin-top:0">Language</h3>
+      <div class="wz-seg lang-seg" id="lang-opts" role="radiogroup" aria-label="Language"></div>
+      <p class="small muted">Wadnet's buttons, screens and messages switch to this language, and AI answers come in it too.</p>
+    </div>
     <div class="card">
       <h3 style="margin-top:0">Your data</h3>
       <div id="data-box"></div>
@@ -354,6 +360,7 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
 <div class="actbar" id="actbar" role="status" aria-live="polite" hidden><span id="actbar-t"></span><button id="actbar-b">Undo</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
