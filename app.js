@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.10.0';
+const VERSION='1.10.1';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=(m,ms=2200)=>{const t=$('toast');t.textContent=m;t.classList.add('in');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('in'),ms);};
@@ -90,7 +90,7 @@ function buildDocs(){const L=S.lab,D=[];const add=(kind,title,text,extra)=>{if(!
     const H=L.how_i_work_with_ai;if(H){add('How I work with AI','My preferences for Claude',H.my_preferences_for_claude);add('How I work with AI','Standing requests',(H.standing_requests||H.standing_requests_for_wadner_labs||[]).join('\n'));
       (H.my_skills||[]).forEach(s=>add('My skill',s.name,s.when_to_use+'\n'+(s.instructions||'').slice(0,3000)));(H.project_agent_instructions||[]).forEach(p=>add('Agent instructions',p.project,(p.instructions||'').slice(0,4000)));}
   }
-  if(hasProf()){const p=S.prof;add('Profile','My goals and focus',profText(p));add('Profile','How Wadnet should work with me',profRules(p));p.goals.forEach((g,i)=>add('Profile',(i===p.focus?'#1 focus: ':'Goal: ')+g.t,[g.next&&'Next step: '+g.next,g.by&&'By '+g.by].filter(Boolean).join('\n')));}
+  if(hasProf()){const p=S.prof;add('Profile','My goals and focus',profText(p));add('Profile','How Wadner Labs should work with me',profRules(p));p.goals.forEach((g,i)=>add('Profile',(i===p.focus?'#1 focus: ':'Goal: ')+g.t,[g.next&&'Next step: '+g.next,g.by&&'By '+g.by].filter(Boolean).join('\n')));}
   S.notes.forEach(n=>add('My note',n.title,n.text+(n.tags&&n.tags.length?'\nTags: '+n.tags.join(', '):''),{note:n.id,date:n.updated}));
   S.ups.forEach(u=>add('Source update · '+u.section,u.title,u.text+(u.applied?'\n(Added to your data file)':'\n(Waiting for your next data file)'),{up:u.id}));
   S.rems.forEach(r=>add('Reminder',r.title,`${r.date} ${r.time}${r.done?' (done)':''}${r.note?'\n'+r.note:''}`,{rem:r.id}));
@@ -112,7 +112,7 @@ function context(q){const hits=search(q,14);const L=S.lab||{};const W=L.who_i_am
   const up=S.rems.filter(r=>!r.done).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,8);
   const recent=S.notes.slice().sort((a,b)=>b.updated-a.updated).slice(0,5);
   const parts=[];
-  if(hasProf())parts.push('MY PROFILE (my own answers in Wadnet; newest, trust over older data)\n'+profText(S.prof));
+  if(hasProf())parts.push('MY PROFILE (my own answers in Wadner Labs; newest, trust over older data)\n'+profText(S.prof));
   if(S.lab)parts.push('ABOUT ME\n'+[W.summary,'Goals now: '+(W.goals_now||[]).join(' | '),'Parked: '+(W.parked||[]).join(' | '),'Rules: '+(W.rules||[]).join(' | '),W.home_base].filter(Boolean).join('\n'));
   if(L.my_week_and_priorities)parts.push('MY WEEK AND PRIORITIES\n'+flat(L.my_week_and_priorities).slice(0,1500));
   const H=L.how_i_work_with_ai;if(H)parts.push('HOW I WANT AI TO HELP ME\n'+H.my_preferences_for_claude);
@@ -131,13 +131,13 @@ function threadHistory(){const turns=S.chat.filter(t=>t.a||t.err);let out=[],siz
     size+=u.length+a.length;if(size>120000&&out.length)break;out.unshift({role:'user',content:u},{role:'assistant',content:a});}
   if(out.length<turns.length*2)out.unshift({role:'user',content:'(Earlier messages in this chat are not included because the chat is long.)'},{role:'assistant',content:'Understood.'});
   return out;}
-function system(){const now=new Date();return `You are Wadnet, the personal assistant of ${owner()}, on their phone. Today is ${now.toDateString()}, local time ${now.toTimeString().slice(0,5)} (${Intl.DateTimeFormat().resolvedOptions().timeZone}).
+function system(){const now=new Date();return `You are Wadner Labs, the personal assistant of ${owner()}, on their phone. Today is ${now.toDateString()}, local time ${now.toTimeString().slice(0,5)} (${Intl.DateTimeFormat().resolvedOptions().timeZone}).
 Answer from what you know about them in the context: be specific (their projects, people, places, history), direct and honest, and short enough to read on a phone (lead with the answer; short lists are fine). Don't flatter them.
 When they bring a new idea, project, tool, big feature or purchase, answer it, then add a path check in four lines or fewer: Path check (Do it now / Test it for 2 weeks / Merge into an existing project / Park it), Why (one sentence), Back to (the next step on the goal it would pull them from). Skip the path check for quick questions, paid work, family, health and rest.
 For money questions lay out options rather than one recommendation, and say you are not a financial advisor.
 If they ask you to save a note or set a reminder (or clearly wants one), add at the very end exactly one block like:
 <wadnet>{"notes":[{"title":"...","text":"...","tags":["..."]}],"reminders":[{"title":"...","date":"YYYY-MM-DD","time":"HH:MM","note":"..."}]}</wadnet>
-Use only the keys you need; work out real dates from today's date. Wadnet will ask them to confirm before saving.
+Use only the keys you need; work out real dates from today's date. Wadner Labs will ask them to confirm before saving.
 Your job is to keep them on track toward their goals: answer what they asked, then connect it to their #1 focus when it matters, and when they report progress, name what moved and the next step.
 When they ask for a weekly check-in, ask what moved on each goal since last week, what got in the way, and agree one next step per goal; offer a reminder for the most important one.
 This chat may include earlier answers written by other AI models (each is marked with the model that wrote it). Treat the whole thread as one conversation: read it, keep its facts and decisions, and continue where it left off.${lang()!=='en'?`\nAlways reply in ${langName()}, unless they write to you in another language.`:''}${S.prof?'\n\nHOW THEY WANT YOU TO WORK (their own words; follow it)\n'+profRules(S.prof):''}
@@ -186,7 +186,7 @@ function attHTML(a,i,removable){const th=safeImg(a.thumb);const inner=th?`<img s
 function viewAtt(a){const img=safeImg(a.full)||safeImg(a.thumb);
   if(a.kind==='image'&&img){const v=document.createElement('div');v.className='viewer';v.innerHTML=`<img src="${img}" alt=""><button aria-label="Close">${I('x')}</button>`;v.onclick=()=>v.remove();document.body.appendChild(v);return;}
   if(a.blob instanceof Blob){
-    // never open a stored file with a type the browser would run (HTML, SVG, XML): it would run inside Wadnet and could read your data
+    // never open a stored file with a type the browser would run (HTML, SVG, XML): it would run inside Wadner Labs and could read your data
     const type=a.kind==='video'&&/^video\//.test(a.blob.type)?a.blob.type:a.kind==='pdf'?'application/pdf':/^(text\/plain|text\/csv|text\/markdown)$/.test(a.blob.type)?a.blob.type:'text/plain';
     const viewable=a.kind==='video'||a.kind==='pdf'||a.kind==='text';
     const u=URL.createObjectURL(viewable?new Blob([a.blob],{type}):new Blob([a.blob],{type:'application/octet-stream'}));
@@ -252,9 +252,9 @@ const thread=$('thread');
 const atBottom=()=>setTimeout(()=>scrollTo({top:document.body.scrollHeight,behavior:'smooth'}),30);
 function emptyChat(){if(S.chat.length||thread.querySelector('.msg,.results'))return;thread.querySelector('.empty-chat')?.remove();
   const L=!!S.lab||hasProf(),K=!!aiCfg().key,P=hasProf()?S.prof:null,F=P&&P.goals[P.focus];
-  if(!L){thread.insertAdjacentHTML('beforeend',`<div class="empty-chat start"><div class="logo">W</div><b>Welcome to Wadner Labs</b><p class="small">Wadnet answers from what it knows about you and keeps you on track toward your goals. Start one of two ways:</p>
+  if(!L){thread.insertAdjacentHTML('beforeend',`<div class="empty-chat start"><div class="logo">W</div><b>Welcome to Wadner Labs</b><p class="small">Wadner Labs answers from what it knows about you and keeps you on track toward your goals. Start one of two ways:</p>
     <div class="starts"><button class="start-opt" data-start="wiz">${I('spark')}<span><b>Answer a few questions</b><small>About 2 minutes. Best if you're new: no files needed.</small></span>${I('chevr','sm')}</button>
-      <button class="start-opt" data-start="file">${I('db')}<span><b>Load your data file</b><small>Already have a Wadnet .json file? Load it in Settings.</small></span>${I('chevr','sm')}</button></div>
+      <button class="start-opt" data-start="file">${I('db')}<span><b>Load your data file</b><small>Already have a Wadner Labs .json file? Load it in Settings.</small></span>${I('chevr','sm')}</button></div>
     <p class="small muted">You can do both, and change or remove either later in Settings → Your data.</p></div>`);
     thread.querySelector('[data-start=wiz]').onclick=wizard;thread.querySelector('[data-start=file]').onclick=()=>go('settings');return;}
   const sugs=P?['Weekly check-in',F&&`What's my next step on “${F.t.slice(0,60)}”?`,'I have a new idea: is it worth my time?','Remind me to call the dentist Friday at 10'].filter(Boolean):['What should I focus on this week?','Remind me to call the dentist Friday at 10','What are my goals right now?','Save a note: ideas for the weekend'];
@@ -263,7 +263,7 @@ function emptyChat(){if(S.chat.length||thread.querySelector('.msg,.results'))ret
   thread.querySelectorAll('.sug').forEach(b=>b.onclick=()=>{$('q').value=b.textContent;grow();$('q').focus();});}
 function meHTML(m){return `<div class="msg me">${(m.atts||[]).length?`<div class="atts">${m.atts.map((a,i)=>attHTML(a,i)).join('')}</div>`:''}${m.text?esc(m.text).replace(/\n/g,'<br>'):''}</div>`;}
 function bindAtts(el,atts){el.querySelectorAll('.att').forEach(x=>x.onclick=()=>viewAtt(atts[+x.dataset.i]));}
-function aiHTML(m){return `<div class="msg ai" data-q="${esc(m.q||'')}"><div class="who">${I('spark','sm')}${esc(m.model||'Wadnet')}</div>${(m.out||[]).length?`<div class="gen">${m.out.map((a,i)=>`<button class="gen-i" data-g="${i}" aria-label="Open">${safeImg(a.full)||safeImg(a.thumb)?`<img src="${safeImg(a.full)||safeImg(a.thumb)}" alt="Generated">`:''}${a.kind==='video'?`<span class="play">${I('video')}</span>`:''}</button>`).join('')}</div>`:''}${m.err?`<p style="color:var(--bad)">${esc(m.err)}</p>`:`<div class="md">${md(m.text)}</div>`}${m.props||''}
+function aiHTML(m){return `<div class="msg ai" data-q="${esc(m.q||'')}"><div class="who">${I('spark','sm')}${esc(m.model||'Wadner Labs')}</div>${(m.out||[]).length?`<div class="gen">${m.out.map((a,i)=>`<button class="gen-i" data-g="${i}" aria-label="Open">${safeImg(a.full)||safeImg(a.thumb)?`<img src="${safeImg(a.full)||safeImg(a.thumb)}" alt="Generated">`:''}${a.kind==='video'?`<span class="play">${I('video')}</span>`:''}</button>`).join('')}</div>`:''}${m.err?`<p style="color:var(--bad)">${esc(m.err)}</p>`:`<div class="md">${md(m.text)}</div>`}${m.props||''}
   ${m.err?'':`<div class="acts"><button data-note>${I('note','sm')}Note</button><button data-rem>${I('bell','sm')}Reminder</button><button data-src>${I('db','sm')}Source</button><button data-copy aria-label="Copy">${I('copy','sm')}</button></div>`}</div>`;}
 function bindAI(el,m){el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>viewAtt(m.out[+b.dataset.g]));const n=el.querySelector('[data-note]');if(!n)return;
   if((m.out||[]).length){n.onclick=()=>{addNote({title:(m.q||'Generated').slice(0,120),text:m.text===m.q?'':m.text,tags:[m.out[0].kind==='video'?'video':'image'],atts:m.out.map(keepAtt)});toast('Saved to Notes');};el.querySelector('[data-rem]').onclick=()=>sheet('rem',m.q||m.text,m.q);el.querySelector('[data-src]').onclick=()=>sheet('src',m.text,m.q);return;}
@@ -283,7 +283,7 @@ function bindProps(el,a){el.querySelectorAll('.prop').forEach(p=>{const src=p.da
 async function ask(q,atts){const turn={q,text:q,atts:atts.map(a=>({id:a.id,name:a.name,kind:a.kind,thumb:a.thumb,full:a.kind==='image'?a.full:undefined})),at:Date.now()};
   const me=append(meHTML(turn));bindAtts(me,turn.atts);
   const c=aiCfg(),kind=kindOf(c.model);turn.model=c.model;
-  const wait=append(`<div class="msg ai"><div class="who">${I('spark','sm')}${esc(c.model||'Wadnet')}</div><div class="typing"><span></span><span></span><span></span></div>${kind==='chat'?'':`<p class="small muted" data-prog>${kind==='video'?'Making your video. This usually takes one to a few minutes; keep Wadnet open.':'Making your image…'}</p>`}</div>`);atBottom();
+  const wait=append(`<div class="msg ai"><div class="who">${I('spark','sm')}${esc(c.model||'Wadner Labs')}</div><div class="typing"><span></span><span></span><span></span></div>${kind==='chat'?'':`<p class="small muted" data-prog>${kind==='video'?'Making your video. This usually takes one to a few minutes; keep Wadner Labs open.':'Making your image…'}</p>`}</div>`);atBottom();
   if(kind!=='chat'){try{let out=[],text='';
       if(kind==='image'){const r=await genImage(q||'An image',atts,c);text=r.text;for(const im of r.images)out.push(await mediaAtt(im));if(!out.length)throw new Error(text||'No image came back. Try a different prompt.');}
       else{const blob=await genVideo(q||'A short video',c,s=>{const p=wait.querySelector('[data-prog]');if(p)p.textContent='Making your video… '+s+' s';});const f=new File([blob],'generated.mp4',{type:'video/mp4'});
@@ -325,7 +325,7 @@ function sheet(kind,text,from){closeSheet();const clean=plain(text);
       ${kind==='src'?`<label class="field"><span>Where it belongs in your data</span><select name="section">${SECTIONS.map(s=>`<option${s===guessSection(clean)?' selected':''}>${s}</option>`).join('')}</select></label>`:''}
       <label class="field"><span>${kind==='src'?'What to add or correct':'Note'}</span><textarea name="text" style="min-height:140px">${esc(clean)}</textarea></label>
       ${kind==='note'?'<label class="field"><span>Tags (comma separated)</span><input name="tags" placeholder="idea, work"></label>':''}
-      ${kind==='src'?'<p class="small muted" style="margin:4px 0 0">Wadnet uses it right away. It goes into your data file the next time you update it from a backup (Settings).</p>':''}`}
+      ${kind==='src'?'<p class="small muted" style="margin:4px 0 0">Wadner Labs uses it right away. It goes into your data file the next time you update it from a backup (Settings).</p>':''}`}
     <div class="row" style="margin-top:12px"><button class="btn pri" type="submit">${I('check','sm')}Save</button><button class="btn ghost" type="button" data-cancel>Cancel</button></div></form>`;
   document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('in'));
   const f=el.querySelector('form');el.querySelector('.sheet-back').onclick=closeSheet;el.querySelector('.sh-x').onclick=closeSheet;el.querySelector('[data-cancel]').onclick=closeSheet;
@@ -457,8 +457,8 @@ function ics(r){const p=n=>String(n).padStart(2,'0'),d=dt(r),e=new Date(d.getTim
   const f=x=>x.getFullYear()+p(x.getMonth()+1)+p(x.getDate())+'T'+p(x.getHours())+p(x.getMinutes())+'00';
   const now=new Date(),st=now.getUTCFullYear()+p(now.getUTCMonth()+1)+p(now.getUTCDate())+'T'+p(now.getUTCHours())+p(now.getUTCMinutes())+p(now.getUTCSeconds())+'Z';
   const t=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
-  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Wadnet//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+r.id+'@wadnet','DTSTAMP:'+st,'DTSTART:'+f(d),'DTEND:'+f(e),...(r.repeat==='weekly'?['RRULE:FREQ=WEEKLY']:[]),'SUMMARY:'+t(r.title),
-    'DESCRIPTION:'+t((r.note?r.note+'\n':'')+'From Wadnet'),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+t(r.title),'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');}
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Wadner Labs//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+r.id+'@wadnet','DTSTAMP:'+st,'DTSTART:'+f(d),'DTEND:'+f(e),...(r.repeat==='weekly'?['RRULE:FREQ=WEEKLY']:[]),'SUMMARY:'+t(r.title),
+    'DESCRIPTION:'+t((r.note?r.note+'\n':'')+'From Wadner Labs'),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+t(r.title),'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');}
 function calendar(r){const file=new File([ics(r)],(r.title.replace(/[^\w\- ]+/g,'').trim().slice(0,40)||'reminder')+'.ics',{type:'text/calendar'});
   const u=URL.createObjectURL(file);const a=document.createElement('a');a.href=u;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
 function groupOf(r){if(r.done)return 'Done';const d=new Date(r.date+'T00:00'),t0=new Date(today()+'T00:00'),diff=Math.round((d-t0)/864e5);
@@ -482,8 +482,8 @@ $('rem-form').onsubmit=e=>{e.preventDefault();const r=addRem({title:$('r-title')
   $('rem-form').hidden=true;if($('r-cal').checked)calendar(r);toast('Reminder saved');};
 
 /* ---------- settings ---------- */
-function template(){return {about_this_file:{what:'Your Wadnet data file. Fill in what you want Wadnet to know; leave out anything private. Every section is optional except who_i_am.',built:new Date().toISOString().slice(0,10)},
-  who_i_am:{name:'Your first name',summary:'One or two sentences about you and what you are working toward.',goals_now:['Goal 1','Goal 2'],parked:['An idea you set aside for now'],rules:['A rule you want Wadnet to keep, e.g. Keep answers short'],home_base:'Your city or region'},
+function template(){return {about_this_file:{what:'Your Wadner Labs data file. Fill in what you want Wadner Labs to know; leave out anything private. Every section is optional except who_i_am.',built:new Date().toISOString().slice(0,10)},
+  who_i_am:{name:'Your first name',summary:'One or two sentences about you and what you are working toward.',goals_now:['Goal 1','Goal 2'],parked:['An idea you set aside for now'],rules:['A rule you want Wadner Labs to keep, e.g. Keep answers short'],home_base:'Your city or region'},
   my_week_and_priorities:{hours_free_per_week:10,items:[{name:'Main project',hours:5},{name:'Learning',hours:2}]},
   timeline:{milestones:[{when:'Jan 2025',title:'Something you did',detail:'A sentence about it'}],bars:[{lane:'Career',what:'Job or role',from:'2022',to:'now'}]},
   career:{page:{intro:'Where your career is now and where you want it to go.',sections:[{title:'Next step',text:'What you are aiming for next.'}]}},
@@ -499,7 +499,7 @@ function template(){return {about_this_file:{what:'Your Wadnet data file. Fill i
 const downloadTemplate=()=>{const b=new Blob([JSON.stringify(template(),null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
   a.href=u;a.download='wadnet-data-template.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Template downloaded');};
 async function loadLabFile(e){const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const j=JSON.parse(await f.text());if(!j.about_this_file||!j.who_i_am)throw new Error('That isn\'t a Wadnet data file. Download the template in Settings to see the format.');
+  try{const j=JSON.parse(await f.text());if(!j.about_this_file||!j.who_i_am)throw new Error('That isn\'t a Wadner Labs data file. Download the template in Settings to see the format.');
     S.lab=j;await DB.set('lab',j);markApplied();buildDocs();labState();status();renderChat();toast('Data loaded');}catch(err){alert(err.message);}}
 $('conn-add').onclick=()=>editConn('');
 const enc=async a=>{const o={...a};if(a.blob){o.blobB64=b64(await a.blob.arrayBuffer());o.blobType=a.blob.type;delete o.blob;}return o;};
@@ -508,16 +508,16 @@ $('exp').onclick=async()=>{$('exp-state').textContent='Preparing…';
   const notes=await Promise.all(S.notes.map(async n=>({...n,atts:await Promise.all((n.atts||[]).map(enc))})));
   const data={app:'wadnet',version:VERSION,exported:new Date().toISOString(),profile:S.prof,notes,reminders:S.rems,source_updates:S.ups};
   const file=new File([JSON.stringify(data)],'wadnet-notes.json',{type:'application/json'});$('exp-state').textContent='';
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Wadnet notes'});$('exp-state').textContent='Saved. Restore it from Settings if you ever need to.';return;}}catch(e){if(e.name==='AbortError')return;}
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Wadner Labs notes'});$('exp-state').textContent='Saved. Restore it from Settings if you ever need to.';return;}}catch(e){if(e.name==='AbortError')return;}
   const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download='wadnet-notes.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
   $('exp-state').textContent='Downloaded wadnet-notes.json. Keep it somewhere safe, such as iCloud Drive.';};
-$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='wadnet')throw new Error('That isn\'t a Wadnet backup.');
+$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='wadnet')throw new Error('That isn\'t a Wadner Labs backup.');
     const str=(v,n)=>String(v??'').slice(0,n),clean1=n=>({id:str(n.id,40)||uid(),title:str(n.title,200)||'Untitled',text:str(n.text,200000),tags:Array.isArray(n.tags)?n.tags.map(x=>str(x,40)).slice(0,20):[],created:+n.created||Date.now(),updated:+n.updated||Date.now(),atts:Array.isArray(n.atts)?n.atts:[]});
     j.notes=(j.notes||[]).map(clean1);j.reminders=(j.reminders||[]).filter(r=>r&&okDate(r.date)).map(r=>({id:str(r.id,40)||uid(),title:str(r.title,200),date:r.date,time:okTime(r.time)?r.time:'09:00',note:str(r.note,5000),done:!!r.done,created:+r.created||Date.now(),...(r.kind==='checkin'?{kind:'checkin'}:{}),...(r.repeat==='weekly'?{repeat:'weekly'}:{})}));
     j.source_updates=(j.source_updates||[]).map(u=>({id:str(u.id,40)||uid(),section:str(u.section,60),title:str(u.title,200),text:str(u.text,20000),from:str(u.from,500),at:+u.at||Date.now(),applied:!!u.applied}));
     const ids=new Set(S.notes.map(n=>n.id)),rids=new Set(S.rems.map(r=>r.id));let a=0;(j.notes||[]).forEach(n=>{if(!ids.has(n.id)){S.notes.push({...n,atts:(n.atts||[]).map(dec)});a++;}});(j.reminders||[]).forEach(r=>{if(!rids.has(r.id)){S.rems.push(r);a++;}});const uids=new Set(S.ups.map(u=>u.id));(j.source_updates||[]).forEach(u=>{if(!uids.has(u.id)){S.ups.push(u);a++;}});await DB.set('ups',S.ups);drawUps();if(j.profile&&!hasProf()){await saveProf(j.profile);a++;}
     await saveAll();drawNotes();drawRems();drawDue();toast(a+' item'+(a===1?'':'s')+' restored');}catch(err){alert(err.message);}};
-$('wipe').onclick=async()=>{if(!confirm('Erase everything Wadnet keeps on this phone: your profile, the loaded data file copy, notes, reminders, chats and AI keys? Save a backup first. This can\'t be undone.'))return;
+$('wipe').onclick=async()=>{if(!confirm('Erase everything Wadner Labs keeps on this phone: your profile, the loaded data file copy, notes, reminders, chats and AI keys? Save a backup first. This can\'t be undone.'))return;
   await DB.clear();localStorage.removeItem(CK);localStorage.removeItem(AK);S.lab=null;S.prof=null;S.notes=[];S.rems=[];S.chat=[];S.ups=[];S.chats=[];S.cur=null;drawUps();buildDocs();labState();drawConns();drawNotes();drawRems();drawDue();status();renderChat();toast('Erased');};
 
 function markApplied(){const done=new Set(((S.lab||{}).my_wadnet_notes||{}).applied_update_ids||[]);let n=0;S.ups.forEach(u=>{if(done.has(u.id)&&!u.applied){u.applied=true;n++;}});if(n){DB.set('ups',S.ups);toast(n+' source update'+(n>1?'s are':' is')+' now in your data file');}}
@@ -525,7 +525,7 @@ function drawUps(){const box=$('ups');if(!box)return;box.innerHTML=S.ups.length?
   <div class="acts"><button class="danger" data-d>${I('trash','sm')}Delete</button></div></div>`).join(''):'<p class="small muted">None yet. On any answer, tap Source, or select part of it and tap Source.</p>';
   box.querySelectorAll('.item').forEach(el=>el.querySelector('[data-d]').onclick=()=>{if(confirm('Delete this source update?')){S.ups=S.ups.filter(u=>u.id!==el.dataset.id);DB.set('ups',S.ups);buildDocs();drawUps();}});}
 /* ---------- navigation ---------- */
-/* The app is Wadnet. A data file can name its home screen (Wadner Labs for its owner). */
+/* The app is Wadner Labs. A data file can name its home screen (Wadner Labs for its owner). */
 const appName=()=>String(((S.lab||{}).about_this_file||{}).app_title||'').trim().slice(0,40)||'Wadner Labs';
 const TITLES={chat:'Wadner Labs',notes:'Notes',rem:'Reminders',settings:'Settings'};
 function go(v){document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('.dock [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));
@@ -580,9 +580,9 @@ function undoBar(msg,undo){const b=$('actbar');$('actbar-t').textContent=msg;con
   clearTimeout(undoBar.t);btn.onclick=()=>{clearTimeout(undoBar.t);b.hidden=true;if(undo)undo();};undoBar.t=setTimeout(()=>{b.hidden=true;},6000);}
 /* ---------- updates: data lives in IndexedDB on this site, so an update never touches it ---------- */
 let swReg=null,reloading=false;
-function updateReady(){const b=$('actbar');$('actbar-t').textContent='A new version of Wadnet is ready';const btn=$('actbar-b');btn.textContent='Update';b.hidden=false;clearTimeout(undoBar.t);
+function updateReady(){const b=$('actbar');$('actbar-t').textContent='A new version of Wadner Labs is ready';const btn=$('actbar-b');btn.textContent='Update';b.hidden=false;clearTimeout(undoBar.t);
   btn.onclick=()=>{reloading=true;location.reload();};}
-async function checkUpdate(manual){if(!swReg){if(manual)toast('Updates work once Wadnet is opened from its web address');return;}
+async function checkUpdate(manual){if(!swReg){if(manual)toast('Updates work once Wadner Labs is opened from its web address');return;}
   try{if(manual)toast('Checking for updates…');await swReg.update();
     const r=await fetch('app.js?check='+Date.now(),{cache:'no-store'});const v=((await r.text()).match(/const VERSION='([^']+)'/)||[])[1];
     if(v&&v!==VERSION)updateReady();else if(manual)toast('You have the latest version ('+VERSION+')');}
@@ -621,7 +621,7 @@ async function saveProf(p){S.prof=p?cleanProf({...p,updated:Date.now()}):null;aw
 
 /* ---------- the setup screens ---------- */
 function wizard(){closeSheet();const d=cleanProf(S.prof||(S.lab?profFromLab():{}));if(!d.goals.length)d.goals=[{t:'',next:'',by:''}];if(!d.projects.length)d.projects=[{name:'',status:'Active'}];
-  let step=0;const N=7;const el=document.createElement('div');el.className='wiz';el.setAttribute('role','dialog');el.setAttribute('aria-label','Set up Wadnet');document.body.appendChild(el);
+  let step=0;const N=7;const el=document.createElement('div');el.className='wiz';el.setAttribute('role','dialog');el.setAttribute('aria-label','Set up Wadner Labs');document.body.appendChild(el);
   const goalRows=()=>d.goals.map((g,i)=>`<div class="wz-row" data-g="${i}"><label class="field"><span>Goal ${i+1}</span><input data-k="t" maxlength="200" value="${esc(g.t)}" placeholder="${['e.g. Get my app to its first 10 paying users','e.g. Land a role in AI for government','e.g. Pay off one credit card'][i]}"></label>
       <div class="wz-2"><label class="field"><span>Next step</span><input data-k="next" maxlength="200" value="${esc(g.next)}" placeholder="The very next thing to do"></label><label class="field"><span>By when</span><input data-k="by" type="date" value="${esc(g.by)}"></label></div>
       ${d.goals.length>1?`<button type="button" class="btn ghost sm" data-delg="${i}">Remove</button>`:''}</div>`).join('')+(d.goals.length<3?`<button type="button" class="btn sm" data-addg>${I('plus','sm')}Add a goal</button>`:'');
@@ -629,7 +629,7 @@ function wizard(){closeSheet();const d=cleanProf(S.prof||(S.lab?profFromLab():{}
       <label class="field"><span>Status</span><select data-k="status">${['Active','Paused','Idea','Done'].map(s=>`<option${x.status===s?' selected':''}>${s}</option>`).join('')}</select></label></div>`).join('')+(d.projects.length<8?`<button type="button" class="btn sm" data-addp>${I('plus','sm')}Add a project</button>`:'');
   const chips=(list,sel,key)=>`<div class="wz-chips">${list.map(x=>`<button type="button" class="chip${sel.includes(x)?' on':''}" data-chip="${key}" data-v="${esc(x)}" aria-pressed="${sel.includes(x)}">${esc(x)}</button>`).join('')}</div>`;
   const screens=[
-    ()=>`<h2>Let's set up Wadnet</h2><p class="lead">A few short questions so Wadnet knows what you're working toward. It will:</p>
+    ()=>`<h2>Let's set up Wadner Labs</h2><p class="lead">A few short questions so Wadner Labs knows what you're working toward. It will:</p>
       <ul class="wz-why"><li><b>Answer</b> from what you tell it, your notes and reminders.</li><li><b>Keep you on track:</b> check new ideas against your goals and nudge you back when you drift.</li><li><b>Track your progress</b> with next steps and a weekly check-in.</li></ul>
       <label class="field"><span>Your first name</span><input name="name" maxlength="60" value="${esc(d.name)}" autocomplete="given-name"></label>
       <label class="field"><span>City or region (optional)</span><input name="city" maxlength="80" value="${esc(d.city)}"></label>`,
@@ -640,13 +640,13 @@ function wizard(){closeSheet();const d=cleanProf(S.prof||(S.lab?profFromLab():{}
       <p class="field-h">What usually pulls you off track?</p>${chips(DRIFTS,d.drifts,'drifts')}<label class="field"><span>Anything else</span><input name="driftOther" maxlength="200" value="${esc(d.driftOther)}"></label>`,
     ()=>`<h2>What's on your plate?</h2><p class="lead">The projects you're juggling, and how each one stands.</p>${projRows()}
       <label class="field" style="margin-top:14px"><span>Ideas on the back burner (one per line)</span><textarea name="parked" rows="3" placeholder="Things you want to come back to later">${esc(d.parked.join('\n'))}</textarea></label>`,
-    ()=>`<h2>How should Wadnet push back?</h2><div class="wz-opts">${Object.entries(PUSH).map(([k,[t,s]])=>`<label class="opt"><input type="radio" name="push" value="${k}"${d.push===k?' checked':''}><span><b>${t}</b><small>${esc(s)}</small></span></label>`).join('')}</div>
+    ()=>`<h2>How should Wadner Labs push back?</h2><div class="wz-opts">${Object.entries(PUSH).map(([k,[t,s]])=>`<label class="opt"><input type="radio" name="push" value="${k}"${d.push===k?' checked':''}><span><b>${t}</b><small>${esc(s)}</small></span></label>`).join('')}</div>
       <p class="field-h">Answers</p><div class="wz-seg"><label><input type="radio" name="style" value="short"${d.style==='short'?' checked':''}><span>Short</span></label><label><input type="radio" name="style" value="detail"${d.style==='detail'?' checked':''}><span>Detailed</span></label></div>
-      <p class="field-h">Always</p>${chips(RULES,d.rules,'rules')}<label class="field"><span>Anything else Wadnet should always do?</span><textarea name="extra" rows="2" maxlength="600">${esc(d.extra)}</textarea></label>`,
-    ()=>`<h2>Weekly check-in</h2><p class="lead">Once a week Wadnet reminds you to check in on your goals. Open it and tap <b>Weekly check-in</b>: it asks what moved, what didn't and your next step.</p>
+      <p class="field-h">Always</p>${chips(RULES,d.rules,'rules')}<label class="field"><span>Anything else Wadner Labs should always do?</span><textarea name="extra" rows="2" maxlength="600">${esc(d.extra)}</textarea></label>`,
+    ()=>`<h2>Weekly check-in</h2><p class="lead">Once a week Wadner Labs reminds you to check in on your goals. Open it and tap <b>Weekly check-in</b>: it asks what moved, what didn't and your next step.</p>
       <label class="opt"><input type="checkbox" name="cin"${d.checkin.on?' checked':''}><span><b>Remind me every week</b><small>Adds a reminder and a calendar alert that repeats weekly.</small></span></label>
       <div class="wz-2"><label class="field"><span>Day</span><select name="cday">${DAYS.map((x,i)=>`<option value="${i}"${d.checkin.day===i?' selected':''}>${x}</option>`).join('')}</select></label><label class="field"><span>Time</span><input name="ctime" type="time" value="${esc(d.checkin.time)}"></label></div>`,
-    ()=>{const p=cleanProf(d);return `<h2>Looks right?</h2><p class="lead">Wadnet uses this in every answer. You can change it any time in Settings → Your data.</p>
+    ()=>{const p=cleanProf(d);return `<h2>Looks right?</h2><p class="lead">Wadner Labs uses this in every answer. You can change it any time in Settings → Your data.</p>
       <div class="wz-rev">${[['You',[p.name,p.city].filter(Boolean).join(', ')],['Working toward',p.summary],['Goals',p.goals.map((g,i)=>`${i===p.focus?'★ ':''}${g.t}${g.next?' → '+g.next:''}${g.by?' · by '+g.by:''}`).join('\n')],['Hours a week',p.hours?String(p.hours):''],['Pulls you off track',[...p.drifts,p.driftOther].filter(Boolean).join(', ')],['Projects',p.projects.map(x=>x.name+' · '+x.status).join('\n')],['Back burner',p.parked.join('\n')],['Push back',PUSH[p.push][0]+(p.style==='short'?', short answers':', detailed answers')],['Always',[...p.rules,p.extra].filter(Boolean).join('\n')],['Weekly check-in',p.checkin.on?DAYS[p.checkin.day]+' at '+p.checkin.time:'Off']].filter(r=>r[1]).map(([k,v])=>`<div><span>${esc(k)}</span><p>${esc(v).replace(/\n/g,'<br>')}</p></div>`).join('')}</div>`;}];
   function read(){const f=el.querySelector('.wz-body');if(!f)return;const v=n=>{const x=f.querySelector(`[name="${n}"]`);return x?x.value:undefined;};
     ['name','city','summary','driftOther','extra'].forEach(k=>{if(v(k)!==undefined)d[k]=v(k);});
@@ -667,9 +667,9 @@ function wizard(){closeSheet();const d=cleanProf(S.prof||(S.lab?profFromLab():{}
     const nx=el.querySelector('[data-next]'),sk=el.querySelector('[data-skip]'),bk=el.querySelector('[data-back]'),sv=el.querySelector('[data-save]');
     if(nx)nx.onclick=()=>{read();step++;draw();};if(sk)sk.onclick=()=>{step++;draw();};if(bk)bk.onclick=()=>{read();step--;draw();};
     if(sv)sv.onclick=async()=>{const had=S.prof&&S.prof.checkin&&S.prof.checkin.on;await saveProf(d);el.remove();
-      if(S.prof.checkin.on&&!S.rems.some(r=>r.kind==='checkin'&&!r.done)){const r=addRem({title:'Weekly check-in',date:nextDay(S.prof.checkin.day),time:S.prof.checkin.time,note:'Open Wadnet and tap Weekly check-in.'});r.kind='checkin';r.repeat='weekly';saveAll();calendar(r);}
+      if(S.prof.checkin.on&&!S.rems.some(r=>r.kind==='checkin'&&!r.done)){const r=addRem({title:'Weekly check-in',date:nextDay(S.prof.checkin.day),time:S.prof.checkin.time,note:'Open Wadner Labs and tap Weekly check-in.'});r.kind='checkin';r.repeat='weekly';saveAll();calendar(r);}
       if(!S.prof.checkin.on&&had){S.rems.filter(r=>r.kind==='checkin'&&!r.done).forEach(r=>r.done=true);saveAll();drawRems();drawDue();}
-      go('chat');toast('Saved. Wadnet will use this in every answer.');};
+      go('chat');toast('Saved. Wadner Labs will use this in every answer.');};
     el.querySelector('.wz-body').scrollTop=0;const first=el.querySelector('.wz-body input:not([type=radio]):not([type=checkbox]),.wz-body textarea');if(first&&!step&&!d.name)first.focus();}
   draw();requestAnimationFrame(()=>el.classList.add('in'));}
 function nextDay(dow){const d=new Date();d.setHours(12,0,0,0);const k=(dow-d.getDay()+7)%7||7;d.setDate(d.getDate()+k);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
@@ -678,14 +678,14 @@ function nextDay(dow){const d=new Date();d.setHours(12,0,0,0);const k=(dow-d.get
 function drawData(){const box=$('data-box');if(!box)return;const L=S.lab,P=hasProf()?S.prof:null;
   const n=S.docs.filter(d=>!/^(My note|Reminder|Profile)$/.test(d.kind)).length,b=L&&L.about_this_file&&L.about_this_file.built,age=b?Math.round((Date.now()-new Date(b))/864e5):null;
   box.innerHTML=`<div class="dsec"><div class="dh">${I('user','sm')}<b>Your profile</b><span class="meta">${P?'Updated '+new Date(P.updated).toLocaleDateString(LOC(),{month:'short',day:'numeric'}):'Not set up'}</span></div>
-      <p class="small muted">${P?esc([P.name,P.goals[P.focus]&&'#1 focus: '+P.goals[P.focus].t].filter(Boolean).join(' · ')):'Answer a few short questions about your goals, projects and how Wadnet should push back.'}</p>
+      <p class="small muted">${P?esc([P.name,P.goals[P.focus]&&'#1 focus: '+P.goals[P.focus].t].filter(Boolean).join(' · ')):'Answer a few short questions about your goals, projects and how Wadner Labs should push back.'}</p>
       <div class="row">${P?`<button class="btn" id="prof-edit">${I('edit','sm')}Review and edit</button><button class="btn ghost danger" id="prof-del">Delete profile</button>`:`<button class="btn pri" id="prof-edit">${I('spark','sm')}Set up with a few questions</button>`}</div></div>
     <div class="dsec"><div class="dh">${I('db','sm')}<b>Data file</b><span class="meta">${L?'Connected':'None'}</span></div>
-      <p class="small muted">${L?`<b>${n.toLocaleString()}</b> searchable pieces${b?`, built ${esc(b)}${age>14?` <span style="color:var(--bad)">(${age} days old)</span>`:''}`:''}. Only this copy is in Wadnet; the file stays in Files.`:'A .json file with your own information. Load it again whenever you update it. It\'s stored only on this phone.'}</p>
+      <p class="small muted">${L?`<b>${n.toLocaleString()}</b> searchable pieces${b?`, built ${esc(b)}${age>14?` <span style="color:var(--bad)">(${age} days old)</span>`:''}`:''}. Only this copy is in Wadner Labs; the file stays in Files.`:'A .json file with your own information. Load it again whenever you update it. It\'s stored only on this phone.'}</p>
       <div class="row"><label class="btn${L?'':' pri'}">${I('upload','sm')}${L?'Load a newer file':'Load data file'}<input type="file" id="lab-file" accept=".json,application/json" hidden></label>${L?'<button class="btn ghost" id="lab-off">Disconnect</button>':'<button class="btn ghost" id="tpl">Download a template</button>'}</div></div>
     ${P&&L?'<p class="small muted">Your profile answers sit on top of the data file, so editing them never changes the file.</p>':''}`;
-  $('prof-edit').onclick=wizard;const del=$('prof-del');if(del)del.onclick=async()=>{if(!confirm('Delete your profile answers from Wadnet? Your data file, notes, reminders and chats stay.'))return;await saveProf(null);toast('Profile deleted');};
-  const off=$('lab-off');if(off)off.onclick=async()=>{if(!confirm('Disconnect your data file? It is removed from Wadnet only; the file itself stays in Files and you can load it again any time. Your profile, notes, reminders and chats stay.'))return;
+  $('prof-edit').onclick=wizard;const del=$('prof-del');if(del)del.onclick=async()=>{if(!confirm('Delete your profile answers from Wadner Labs? Your data file, notes, reminders and chats stay.'))return;await saveProf(null);toast('Profile deleted');};
+  const off=$('lab-off');if(off)off.onclick=async()=>{if(!confirm('Disconnect your data file? It is removed from Wadner Labs only; the file itself stays in Files and you can load it again any time. Your profile, notes, reminders and chats stay.'))return;
     S.lab=null;await DB.set('lab',null);buildDocs();drawData();status();emptyChat();toast('Data file disconnected');};
   const tp=$('tpl');if(tp)tp.onclick=downloadTemplate;$('lab-file').onchange=loadLabFile;}
 function labState(){drawData();}
