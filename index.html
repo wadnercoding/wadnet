@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src https:; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Wadnet">
+<meta name="description" content="A personal AI chat, notes and reminders app. It holds no data until its owner loads his own file on his phone.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Wadnet</title>
+<style>
+:root{--bg:#f6f4ef;--panel:#fff;--soft:#eeebe4;--line:#e2ddd3;--ink:#1d1d1b;--muted:#6f6b63;--brand:#1f4d42;--on-brand:#fff;--brand2:#e8a55f;--ok:#2d7a68;--warn:#b5651d;--bad:#b23b3b;--me:#1f4d42;--on-me:#fff;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;--serif:ui-serif,"New York",Georgia,serif;
+  --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);--tabh:54px}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--panel:#1e1e1c;--soft:#2a2a27;--line:#34332f;--ink:#efede8;--muted:#a19d94;--brand:#9fd3c2;--on-brand:#10201b;--ok:#7cc4ad;--warn:#e8a55f;--bad:#f08b8b;--me:#2c5f52;--on-me:#fff}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--brand)}
+svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.sm{width:18px;height:18px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* header */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(var(--st) + 8px) 14px 8px;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#1f4d42,#2d7a68 55%,#e8a55f);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+.top h1{font:650 20px/1 var(--serif);margin:0;letter-spacing:-.01em}
+.menubtn{display:flex;align-items:center;gap:9px;border:0;background:transparent;padding:4px 6px 4px 0;color:var(--ink);position:relative;min-width:0}
+.menubtn .chev{color:var(--muted);display:grid}.menubtn .chev svg{width:16px;height:16px}
+.menubtn .dot{position:absolute;left:22px;top:0;width:10px;height:10px;border-radius:50%;background:var(--bad);border:2px solid var(--bg)}
+.menubtn .dot[hidden]{display:none}
+.spacer{flex:1}
+/* drawer */
+.drawer-back{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s}
+.drawer{position:fixed;top:0;bottom:0;left:0;z-index:81;width:min(86vw,360px);background:var(--bg);border-right:1px solid var(--line);transform:translateX(-102%);transition:transform .24s ease;display:flex;flex-direction:column;padding:calc(var(--st) + 10px) 0 calc(var(--sb) + 8px)}
+body.dr-open .drawer{transform:none}body.dr-open .drawer-back{opacity:1;pointer-events:auto}
+.dr-top{display:flex;align-items:center;gap:10px;padding:0 14px 10px}
+.dr-top b{font:650 20px/1 var(--serif);flex:1}
+.dr-body{flex:1;overflow-y:auto;padding:0 10px 10px;-webkit-overflow-scrolling:touch}
+.dr-new{display:flex;align-items:center;gap:9px;width:100%;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:11px 13px;font-weight:650;color:var(--ink);margin:2px 0 6px}
+.dr-h{display:flex;align-items:center;gap:8px;margin:16px 6px 4px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.dr-h span{flex:1}.dr-h button{border:0;background:transparent;color:var(--brand);display:grid;place-items:center;width:30px;height:30px;border-radius:9px;padding:0}
+.dr-i{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;border-radius:12px;padding:9px 10px;color:var(--ink);min-width:0}
+.dr-i:active,.dr-i.on{background:color-mix(in srgb,var(--brand) 11%,transparent)}
+.dr-i .tx{flex:1;min-width:0}.dr-i .tx b{display:block;font-weight:550;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-i .tx small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-i svg{color:var(--muted)}.dr-i.late small{color:var(--bad)}
+.dr-i .del{border:0;background:transparent;color:var(--muted);width:30px;height:30px;display:grid;place-items:center;border-radius:8px;padding:0;flex:none}
+.dr-more{border:0;background:transparent;color:var(--brand);font-weight:600;font-size:14px;padding:7px 10px}
+.dr-none{color:var(--muted);font-size:13.5px;padding:4px 10px}
+.dr-q{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel);border-radius:11px;padding:0 10px;margin:6px 4px;color:var(--muted)}
+.dr-q input{border:0;outline:none;background:transparent;flex:1;padding:8px 0;color:var(--ink);min-width:0}
+.dr-foot{border-top:1px solid var(--line);padding:8px 10px 0}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:3px 9px;background:var(--panel)}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--muted)}.pill.on i{background:var(--ok)}
+.iconbtn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;color:var(--ink);padding:0}
+main{max-width:760px;margin:0 auto;padding:12px 14px calc(var(--tabh) + var(--sb) + 20px)}
+body.chat main{padding-bottom:calc(var(--tabh) + var(--sb) + var(--composer,86px) + 16px)}
+.view[hidden]{display:none}
+h2{font:650 23px/1.2 var(--serif);margin:4px 0 10px}
+h3{font-size:12.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px;font-weight:700}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 15px;margin:10px 0}
+.muted{color:var(--muted)}.small{font-size:13.5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:9px 14px;font-weight:600;font-size:14.5px;color:var(--ink)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.btn.ghost{background:transparent}.btn.danger{color:var(--bad)}
+.btn.sm{padding:6px 10px;font-size:13.5px;border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.field{display:block;margin:10px 0}
+.field[hidden],form[hidden]{display:none}
+.field>span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.field input,.field textarea,.field select{width:100%;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 12px;outline:none;min-width:0}
+.field textarea{min-height:110px;resize:vertical}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--brand)}
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:0 11px;height:42px;margin:6px 0 4px;color:var(--muted)}
+.search input{border:0;outline:none;background:transparent;flex:1;padding:10px 0;color:var(--ink);min-width:0}
+/* chat thread */
+.thread{display:flex;flex-direction:column;gap:12px}
+.msg{max-width:88%;border-radius:18px;padding:10px 14px;line-height:1.5;word-wrap:break-word;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--me);color:var(--on-me);border-bottom-right-radius:6px}
+.msg.ai{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:6px;max-width:94%}
+.msg.ai p{margin:7px 0}.msg.ai p:first-child{margin-top:0}.msg.ai ul,.msg.ai ol{margin:6px 0;padding-left:20px}.msg.ai li{margin:3px 0}
+.msg .who{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--brand);margin-bottom:4px}
+.msg .acts{display:flex;gap:4px;margin-top:6px;margin-left:-6px}
+.msg .acts button{border:0;background:transparent;color:var(--muted);display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:5px 6px;border-radius:8px}
+.msg .acts button:active{background:var(--soft)}
+.atts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.att{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;background:var(--soft);display:grid;place-items:center;font-size:10.5px;text-align:center;color:var(--muted);border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.att img{width:100%;height:100%;object-fit:cover}
+.att .nm{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:9.5px;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg.me .att{border-color:rgba(255,255,255,.25)}
+.prop{border:1px dashed color-mix(in srgb,var(--brand) 45%,var(--line));border-radius:13px;padding:10px 12px;margin-top:10px;background:var(--bg)}
+.prop .k{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--brand)}
+.prop b{display:block}
+.typing{display:flex;gap:5px;align-items:center;padding:4px 0}
+.typing span{width:7px;height:7px;border-radius:50%;background:var(--brand);animation:b 1s infinite alternate}.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes b{to{opacity:.2;transform:translateY(-3px)}}
+.res{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:10px 12px;margin:7px 0;color:var(--ink)}
+.res .k{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--brand)}
+.res b{display:block;margin:2px 0}
+.res .t{font-size:14px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.res.open .t{-webkit-line-clamp:unset;display:block;color:var(--ink)}
+mark{background:color-mix(in srgb,var(--brand2) 40%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.results{align-self:stretch}
+.empty-chat{text-align:center;color:var(--muted);padding:40px 16px 10px}
+.empty-chat .logo{width:52px;height:52px;border-radius:15px;font-size:24px;margin:0 auto 12px}
+.sugs{display:flex;flex-direction:column;gap:8px;margin-top:16px;align-items:stretch}
+.sug{border:1px solid var(--line);background:var(--panel);border-radius:13px;padding:10px 13px;text-align:left;font-size:14.5px;color:var(--ink)}
+.banner{display:flex;gap:10px;align-items:flex-start;border-radius:13px;padding:10px 12px;margin:0 0 12px;font-size:14px;background:color-mix(in srgb,var(--warn) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--warn) 30%,var(--line))}
+/* composer */
+.composer{position:fixed;left:0;right:0;bottom:calc(var(--tabh) + var(--sb));z-index:25;padding:14px 10px 6px;background:linear-gradient(to bottom,transparent,var(--bg) 14px)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(var(--tabh) + var(--sb));padding:4px 24px var(--sb);background:var(--bg);display:flex;justify-content:space-around;align-items:center}
+.dock button{position:relative;border:0;background:transparent;color:var(--muted);width:64px;height:42px;border-radius:99px;display:grid;place-items:center;padding:0}
+.dock button.on{background:var(--soft);color:var(--ink)}
+.dock .dot{position:absolute;top:7px;right:16px;width:9px;height:9px;border-radius:50%;background:var(--bad);border:2px solid var(--bg)}.dock .dot[hidden]{display:none}
+body:not(.chat) .composer{display:none}
+.box{max-width:760px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:5px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+.box:focus-within{border-color:color-mix(in srgb,var(--brand) 55%,var(--line))}
+.pending{display:flex;gap:6px;flex-wrap:wrap;padding:4px 4px 6px}
+.pending:empty{display:none}
+.pending .att{width:56px;height:56px}
+.pending .x{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;padding:0}
+.pending .x svg{width:12px;height:12px}
+.box textarea{flex:1;min-width:0;border:0;outline:none;background:transparent;resize:none;padding:8px 4px;min-height:38px;max-height:150px;line-height:1.35;align-self:center}
+.bar{display:flex;align-items:flex-end;gap:6px;padding:1px}
+.cbtn{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;color:var(--ink);padding:0}
+.aitog{flex:none;display:inline-flex;align-items:center;gap:5px;height:36px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--muted);padding:0 8px 0 8px}
+.aitog .sw{width:28px;height:16px;border-radius:99px;background:var(--line);position:relative;transition:.15s}
+.aitog .sw:after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:.15s}
+.aitog[aria-pressed=true]{color:var(--brand);border-color:color-mix(in srgb,var(--brand) 45%,var(--line));background:color-mix(in srgb,var(--brand) 9%,var(--panel))}
+.aitog[aria-pressed=true] .sw{background:var(--brand)}.aitog[aria-pressed=true] .sw:after{left:14px}
+.aitog:disabled{opacity:.55}
+.send{width:38px;height:38px;border-radius:50%;border:0;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;padding:0;transition:transform .1s}
+.send:disabled{background:var(--line);color:var(--muted)}
+.send:active{transform:scale(.94)}
+.send svg{stroke-width:2.3}
+/* notes */
+.chips{display:flex;gap:6px;overflow-x:auto;margin:8px 0;padding-bottom:2px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 12px;font-size:13.5px;color:var(--ink)}
+.chip.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:12px 13px;margin:8px 0;min-width:0}
+.item .h{display:flex;gap:8px;align-items:flex-start;min-width:0}
+.item .h b{flex:1;min-width:0;overflow-wrap:anywhere}
+.item .meta{font-size:12.5px;color:var(--muted)}
+.item .body{white-space:pre-wrap;font-size:14.5px;margin-top:6px;overflow-wrap:anywhere}
+.item .acts{display:flex;gap:2px;margin:8px 0 -4px -6px}
+.item .acts button{border:0;background:transparent;color:var(--muted);display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:6px 8px;border-radius:9px}
+.item .acts button.danger{color:var(--bad)}
+.item .atts{margin-top:8px}
+/* reminders agenda */
+.day{font-size:12.5px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;color:var(--muted);margin:18px 2px 6px;display:flex;gap:8px;align-items:center}
+.day.late{color:var(--bad)}
+.rem{display:flex;gap:11px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:11px 12px;margin:7px 0;min-width:0}
+.rem .chk{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:transparent;flex:none;display:grid;place-items:center;padding:0;margin-top:1px;color:transparent}
+.rem.done .chk{background:var(--ok);border-color:var(--ok);color:#fff}
+.rem .c{flex:1;min-width:0}
+.rem .c b{display:block;overflow-wrap:anywhere;line-height:1.35}
+.rem .when{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--muted);margin-top:3px}
+.rem.late .when{color:var(--bad)}
+.rem.done b{text-decoration:line-through;color:var(--muted)}
+.rem .note{font-size:13.5px;color:var(--muted);margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.rem .ra{display:flex;flex-direction:column;gap:4px}
+.rem .ra button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;color:var(--ink);padding:0}
+.rem .ra button.danger{color:var(--bad)}
+.empty{color:var(--muted);text-align:center;padding:26px 10px}
+details.fold>summary{cursor:pointer;color:var(--brand);font-weight:600;font-size:14px;padding:8px 2px;list-style:none}
+details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
+.kbd{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:var(--soft);padding:1px 5px;border-radius:5px}
+/* tab bar */
+.iconbtn[hidden]{display:none}
+.iconbtn.on{color:var(--brand);border-color:color-mix(in srgb,var(--brand) 45%,var(--line))}
+.toolrow{display:flex;gap:8px;align-items:center;margin:2px 0 6px}
+.toolrow .search{flex:1;margin:0}
+.toolnote{flex:1;font-size:14px;color:var(--muted)}
+.addbtn{flex:none;width:42px;height:42px;border-radius:12px;border:0;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;padding:0}
+.sheet-wrap{position:fixed;inset:0;z-index:70}
+.sheet-back{position:absolute;inset:0;background:rgba(0,0,0,.35);opacity:0;transition:opacity .18s}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:var(--panel);border-radius:22px 22px 0 0;padding:8px 16px calc(16px + var(--sb));transform:translateY(100%);transition:transform .22s ease;max-width:760px;margin:0 auto}
+.sheet-wrap.in .sheet{transform:none}.sheet-wrap.in .sheet-back{opacity:1}
+.grab{width:38px;height:5px;border-radius:99px;background:var(--line);margin:0 auto 8px}
+.sh-h{display:flex;align-items:center;gap:9px;color:var(--brand)}.sh-h b{flex:1;color:var(--ink);font-size:17px}.sh-x{width:34px;height:34px}
+.selbar{position:fixed;left:10px;right:10px;bottom:calc(var(--tabh) + var(--sb) + var(--composer,86px) + 14px);z-index:40;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:6px;background:var(--ink);color:var(--bg);border-radius:16px;padding:6px;box-shadow:0 8px 28px rgba(0,0,0,.22)}
+.selbar[hidden]{display:none}
+.selbar .sb-l{font-size:12.5px;font-weight:600;opacity:.75;padding:0 6px;white-space:nowrap}
+.selbar button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;border:0;border-radius:11px;background:color-mix(in srgb,var(--bg) 14%,transparent);color:var(--bg);font-size:13.5px;font-weight:600;padding:9px 6px}
+.selbar button.over{outline:2px solid var(--brand2);outline-offset:-2px;border-radius:12px}
+.msg.ai{-webkit-user-select:text;user-select:text}
+.modelrow{padding:2px 4px 2px}.modelrow[hidden]{display:none}
+.modelchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;border:0;background:color-mix(in srgb,var(--brand) 9%,transparent);color:var(--brand);border-radius:99px;padding:5px 10px;font-size:12.5px;font-weight:600}
+.modelchip span{color:var(--muted);font-weight:600;white-space:nowrap}.modelchip b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.gen{display:grid;gap:8px;margin:2px 0 8px}
+.gen-i{position:relative;border:0;padding:0;background:var(--soft);border-radius:14px;overflow:hidden;display:block;width:100%;min-height:120px}
+.gen-i img{display:block;width:100%;height:auto}
+.gen-i .play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:rgba(0,0,0,.25)}
+.gen-i .play svg{width:44px;height:44px}
+.newchat{align-self:center;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(var(--tabh) + var(--sb) + 100px);transform:translateX(-50%) translateY(16px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.2s;z-index:50;max-width:90vw;text-align:center;pointer-events:none;z-index:90}
+.toast.in{opacity:1;transform:translateX(-50%)}
+.actbar{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 64px);z-index:90;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:14px;font-size:14.5px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.actbar[hidden]{display:none}.actbar span{flex:1}.actbar button{border:0;background:var(--brand);color:#fff;font-weight:600;border-radius:10px;padding:8px 14px;font-size:14px}
+.dr-more.danger{color:var(--bad)}
+.viewer{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.9);display:grid;place-items:center;padding:calc(var(--st) + 50px) 12px calc(var(--sb) + 20px)}
+.viewer img,.viewer video{max-width:100%;max-height:100%;border-radius:8px}
+.viewer button{position:absolute;top:calc(var(--st) + 10px);right:12px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center}
+</style>
+</head>
+<body class="chat">
+<header class="top">
+  <button class="menubtn" id="menu" aria-label="Open menu: chats, notes and reminders" aria-expanded="false"><span class="logo">W</span><h1 id="title">Wadner Labs</h1><span class="chev" id="chev"></span><i class="dot" id="menu-dot" hidden></i></button><span class="spacer"></span>
+  <span class="pill" id="pill-data"><i></i>Data</span>
+  <button class="iconbtn" id="gear" title="Settings" aria-label="Settings"></button>
+</header>
+<div class="drawer-back" id="drawer-back"></div>
+<aside class="drawer" id="drawer" aria-label="Chats, notes and reminders">
+  <div class="dr-top"><span class="logo">W</span><b>Wadner Labs</b><button class="iconbtn" id="dr-close" aria-label="Close menu"></button></div>
+  <div class="dr-body" id="dr-body"></div>
+  <div class="dr-foot"><button class="dr-i" id="dr-settings"><span id="dr-gear"></span><span class="tx"><b>Settings</b></span></button></div>
+</aside>
+
+<main>
+  <!-- CHAT -->
+  <section class="view" id="v-chat">
+    <div id="due"></div>
+    <div class="thread" id="thread"></div>
+  </section>
+
+  <!-- NOTES -->
+  <section class="view" id="v-notes" hidden>
+    <div class="toolrow"><label class="search"><span id="ic-search"></span><input id="note-q" type="search" placeholder="Search notes" aria-label="Search notes"></label><button class="addbtn" id="note-new" aria-label="New note" title="New note"></button></div>
+    <form class="card" id="note-form" hidden>
+      <label class="field"><span>Title</span><input id="n-title" required maxlength="160"></label>
+      <label class="field"><span>Note</span><textarea id="n-text" placeholder="Ideas, plans, things to remember."></textarea></label>
+      <label class="field"><span>Tags (comma separated)</span><input id="n-tags" placeholder="work, idea, home"></label>
+      <div class="atts" id="n-atts"></div>
+      <div class="row"><button class="btn pri" type="submit">Save</button><label class="btn" id="n-attach-l"><span id="ic-clip"></span>Attach<input type="file" id="n-file" multiple hidden></label><button class="btn ghost" type="button" id="note-cancel">Cancel</button></div>
+    </form>
+    <div class="chips" id="note-tags"></div>
+    <div id="notes"></div>
+  </section>
+
+  <!-- REMINDERS -->
+  <section class="view" id="v-rem" hidden>
+    <div class="toolrow"><span class="toolnote" id="rem-count"></span><button class="addbtn" id="rem-new" aria-label="New reminder" title="New reminder"></button></div>
+    <form class="card" id="rem-form" hidden>
+      <label class="field"><span>Remind me to</span><input id="r-title" required maxlength="160"></label>
+      <div class="row" style="flex-wrap:nowrap"><label class="field" style="flex:1.3;min-width:0"><span>Date</span><input id="r-date" type="date" required></label><label class="field" style="flex:1;min-width:0"><span>Time</span><input id="r-time" type="time" value="09:00" required></label></div>
+      <label class="field"><span>Details (optional)</span><textarea id="r-note" style="min-height:70px"></textarea></label>
+      <label class="row small"><input type="checkbox" id="r-cal" checked> Add to Calendar with an alert</label>
+      <div class="row" style="margin-top:10px"><button class="btn pri" type="submit">Save</button><button class="btn ghost" type="button" id="rem-cancel">Cancel</button></div>
+    </form>
+    <div id="rems"></div>
+    <p class="small muted">Saving with “Add to Calendar” opens a calendar event with an alert at that time, so your iPhone notifies you even when Wadnet is closed.</p>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="v-settings" hidden>
+    <div class="card">
+      <h3 style="margin-top:0">Your data</h3>
+      <p class="small" id="lab-state">No data loaded yet.</p>
+      <label class="btn pri"><span id="ic-up"></span>Load data file<input type="file" id="lab-file" accept=".json,application/json" hidden></label>
+      <p class="small muted">Choose your data file (.json) from Files. Load it again whenever you update it. It's stored only on this phone.</p>
+      <button class="btn" id="tpl" style="margin-top:6px">Download a template</button>
+      <p class="small muted">A starter file with every section Wadnet understands. Fill in what you want, delete the rest, then load it above.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">AI services</h3>
+      <p class="small muted">Connect Claude, ChatGPT, Gemini and others, each with its own key and models. Switch models from the chat bar while AI is on.</p>
+      <div id="conns"></div>
+      <button class="btn pri" id="conn-add" style="margin-top:6px">Add an AI service</button>
+      <details class="help small" style="margin-top:10px"><summary>Where do I get a key?</summary>
+        <p>Anthropic: console.anthropic.com → API keys. OpenAI: platform.openai.com → API keys. Google: aistudio.google.com → Get API key. Each provider bills API use separately from app subscriptions; image and especially video making cost more than chat.</p>
+        <p>Photos, PDFs and video frames need a model that accepts images. Keys are saved only on this iPhone and sent only to their own service.</p></details>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Source updates</h3>
+      <p class="small muted">Things you saved from chat to add to or correct in your data file. Wadnet uses them now; add them to your file the next time you update it.</p>
+      <div id="ups"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Back up</h3>
+      <p class="small">Saves your notes, reminders, source updates and attachments as <span class="kbd">wadnet-notes.json</span>. Choose <b>Save to Files</b> and pick a folder, such as iCloud Drive.</p>
+      <div class="row"><button class="btn pri" id="exp">Save a backup</button><label class="btn">Restore a backup<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
+      <p class="small muted" id="exp-state"></p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Install on your iPhone</h3>
+      <p class="small">In Safari, tap <b>Share → Add to Home Screen</b>. Wadnet then opens from its own icon and works offline; AI answers need internet.</p>
+    </div>
+    <div class="card" id="about">
+      <h3 style="margin-top:0">About Wadnet</h3>
+      <p>Wadnet is your personal AI chat, notes, reminders and calendar app.</p>
+      <ol class="small">
+        <li>Load your data file above, or start from the template.</li>
+        <li>Add your AI key to get answers. Without one, the bar searches your data and notes.</li>
+        <li>Chat with the AI toggle on; attach photos, videos, PDFs and files with <b>+</b>. Say “remind me to …” or “save this as a note”.</li>
+      </ol>
+      <p class="small muted">Your data, notes, reminders and key stay on this phone. When you ask, only your question, any attachments and the matching parts of your data go to the AI provider you set up. Deleting Wadnet from the Home Screen can erase its data, so save a backup first.</p>
+      <p class="small muted">Version <span id="ver"></span></p>
+      <button class="btn ghost" id="upd">Check for updates</button>
+      <p class="small muted">Updates keep your chats, notes, reminders, data file and keys. You never need to delete Wadnet to update it.</p>
+      <button class="btn danger ghost" id="wipe">Erase all Wadnet data on this iPhone</button>
+    </div>
+  </section>
+</main>
+
+<form class="composer" id="composer" autocomplete="off">
+  <div class="box">
+    <div class="pending" id="pending"></div>
+    <div class="modelrow" id="modelrow" hidden><button type="button" class="modelchip" id="modelchip" aria-haspopup="dialog"></button></div>
+    <div class="bar">
+      <label class="cbtn" title="Attach photos, videos or files" id="attach-l"><span class="sr">Attach</span><input type="file" id="file" multiple accept="image/*,video/*,application/pdf,.pdf,.txt,.md,.csv,.json,.docx,.html,.xml,.rtf,text/*" hidden></label>
+      <textarea id="q" rows="1" placeholder="Ask Wadner" enterkeyhint="send" aria-label="Message or search"></textarea>
+      <button type="button" class="aitog" id="aitog" aria-pressed="true" title="AI on: chat. AI off: search your data and notes"><span id="ic-spark"></span><span class="sr">AI</span><span class="sw"></span></button>
+      <button class="send" id="send" type="submit" aria-label="Send" disabled></button>
+    </div>
+  </div>
+</form>
+
+
+<nav class="dock" aria-label="Wadnet"><button data-go="chat" class="on" aria-label="Chat" title="Chat"><span data-ic="chat"></span></button><button data-go="notes" aria-label="Notes" title="Notes"><span data-ic="note"></span></button><button data-go="rem" aria-label="Reminders" title="Reminders"><span data-ic="bell"></span><i class="dot" id="dock-dot" hidden></i></button></nav>
+<div class="actbar" id="actbar" role="status" aria-live="polite" hidden><span id="actbar-t"></span><button id="actbar-b">Undo</button></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
