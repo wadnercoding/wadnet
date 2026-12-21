@@ -205,6 +205,30 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
 .newchat{align-self:center;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:600}
 .toast{position:fixed;left:50%;bottom:calc(var(--tabh) + var(--sb) + 100px);transform:translateX(-50%) translateY(16px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.2s;z-index:50;max-width:90vw;text-align:center;pointer-events:none;z-index:90}
 .toast.in{opacity:1;transform:translateX(-50%)}
+.empty-chat.start .starts{display:grid;gap:10px;margin:16px 0 10px;text-align:left}
+.start-opt{display:flex;align-items:center;gap:12px;width:100%;border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:14px;color:var(--ink);text-align:left}
+.start-opt>svg:first-child{color:var(--brand);width:24px;height:24px;flex:none}.start-opt span{flex:1;min-width:0}.start-opt b{display:block;font-size:16px}.start-opt small{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}
+.start-opt:active{background:var(--soft)}
+.wiz{position:fixed;inset:0;z-index:85;background:var(--bg);display:flex;flex-direction:column;padding:calc(var(--st) + 8px) 0 calc(var(--sb) + 8px);opacity:0;transform:translateY(12px);transition:.2s}
+.wiz.in{opacity:1;transform:none}
+.wz-top{display:flex;align-items:center;gap:12px;padding:0 14px 8px}.wz-bar{flex:1;height:6px;border-radius:9px;background:var(--soft);overflow:hidden}.wz-bar i{display:block;height:100%;background:var(--brand);border-radius:9px;transition:width .25s}
+.wz-body{flex:1;overflow:auto;padding:6px 18px 20px;max-width:560px;width:100%;margin:0 auto}
+.wz-body h2{font-family:var(--serif,Georgia,serif);font-size:26px;line-height:1.15;margin:10px 0 6px}.wz-body .lead{color:var(--muted);margin:0 0 12px}
+.wz-why{padding-left:18px;margin:0 0 14px}.wz-why li{margin:6px 0}
+.wz-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wz-2 .field{margin:6px 0}
+.wz-row{border:1px solid var(--line);border-radius:14px;padding:4px 12px 10px;margin:10px 0;background:var(--panel)}
+.wz-p{grid-template-columns:1.6fr 1fr}
+.wz-opts{display:grid;gap:8px;margin:10px 0}
+.opt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 14px;cursor:pointer}
+.opt input{margin-top:3px;accent-color:var(--brand);width:18px;height:18px;flex:none}.opt b{display:block}.opt small{display:block;color:var(--muted);margin-top:2px;font-size:13.5px}
+.opt:has(input:checked){border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.field-h{font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 6px}
+.wz-chips{display:flex;flex-wrap:wrap;gap:8px}
+.wz-seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}.wz-seg label{cursor:pointer}.wz-seg input{position:absolute;opacity:0}.wz-seg span{display:block;padding:8px 18px}.wz-seg input:checked+span{background:var(--brand);color:var(--on-brand)}
+.wz-rev{display:grid;gap:10px}.wz-rev div{border-bottom:1px solid var(--line);padding-bottom:8px}.wz-rev span{font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.wz-rev p{margin:2px 0 0}
+.wz-foot{display:flex;gap:10px;padding:10px 18px 0;max-width:560px;width:100%;margin:0 auto;border-top:1px solid var(--line)}.wz-foot [data-back]{margin-right:auto}.wz-foot [data-skip]{margin-left:auto}
+.dsec{border-top:1px solid var(--line);padding:12px 0 4px}.dsec:first-child{border-top:0;padding-top:2px}.dh{display:flex;align-items:center;gap:8px}.dh b{flex:1}.dh svg{color:var(--brand)}
+
 .actbar{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 64px);z-index:90;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:14px;font-size:14.5px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .actbar[hidden]{display:none}.actbar span{flex:1}.actbar button{border:0;background:var(--brand);color:#fff;font-weight:600;border-radius:10px;padding:8px 14px;font-size:14px}
 .dr-more.danger{color:var(--bad)}
@@ -265,11 +289,7 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
   <section class="view" id="v-settings" hidden>
     <div class="card">
       <h3 style="margin-top:0">Your data</h3>
-      <p class="small" id="lab-state">No data loaded yet.</p>
-      <label class="btn pri"><span id="ic-up"></span>Load data file<input type="file" id="lab-file" accept=".json,application/json" hidden></label>
-      <p class="small muted">Choose your data file (.json) from Files. Load it again whenever you update it. It's stored only on this phone.</p>
-      <button class="btn" id="tpl" style="margin-top:6px">Download a template</button>
-      <p class="small muted">A starter file with every section Wadnet understands. Fill in what you want, delete the rest, then load it above.</p>
+      <div id="data-box"></div>
     </div>
     <div class="card">
       <h3 style="margin-top:0">AI services</h3>

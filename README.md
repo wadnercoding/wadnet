@@ -2,7 +2,7 @@
 
 A personal assistant web app for your phone: search, notes, reminders and AI answers from your own data.
 
-This repository holds only the app's code. It contains no personal data. You load your own data file on your phone, where it stays in the app's local storage. To start, open Settings → Your data → Download a template, fill it in and load it. AI requests go from the phone straight to the provider you choose, with your own key. There is no server.
+This repository holds only the app's code. It contains no personal data. You load your own data file on your phone, where it stays in the app's local storage. To start, answer the short setup questions on the first screen, or load a data file (Settings → Your data, where you can also download a template). Either can be edited or removed later; a data file can be disconnected without touching the file. AI requests go from the phone straight to the provider you choose, with your own key. There is no server.
 
 ## Security
 
