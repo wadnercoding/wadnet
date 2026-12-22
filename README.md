@@ -4,6 +4,25 @@ A personal assistant web app for your phone: search, notes, reminders and AI ans
 
 This repository holds only the app's code. It contains no personal data. You load your own data file on your phone, where it stays in the app's local storage. To start, answer the short setup questions on the first screen, or load a data file (Settings → Your data, where you can also download a template). Either can be edited or removed later; a data file can be disconnected without touching the file. AI requests go from the phone straight to the provider you choose, with your own key. There is no server.
 
+## Tasks
+
+The Tasks tab keeps tasks and sub-tasks in your own order, with an optional due date and a project. Tasks come from four places:
+
+- **You:** tap +, or add sub-tasks inside a task.
+- **An AI answer:** tap Task under the answer. A numbered or bulleted list in the answer can become the sub-tasks.
+- **The AI itself:** ask for a plan or a to-do list. The AI proposes tasks and you add them with one tap. It can also propose marking a task done.
+- **A file:** Import takes a `.json` task list or a `.md` checklist (`- [ ] Task`, indent for sub-tasks, `## Project` headings). A task with an `id` updates on the next import instead of duplicating.
+
+"Chat about it" opens a new chat that knows the task, its description and its sub-tasks. The chat is listed on the task.
+
+Task file format:
+
+```json
+{"app":"wadner-labs-tasks","version":1,"project":"My project",
+ "tasks":[{"id":"stable-id","title":"Task","desc":"What done looks like","due":"2027-01-15",
+           "subtasks":[{"id":"stable-id-1","title":"Step one"}]}]}
+```
+
 ## Security
 
 - No server and no third-party scripts. A strict Content Security Policy allows scripts only from this site and blocks frames, plugins and form posts.

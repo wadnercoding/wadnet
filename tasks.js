@@ -1,0 +1,155 @@
+/* Wadner Labs Tasks: tasks and sub-tasks with an order, an optional due date and a project. They come from you, from an
+   AI answer, from the AI itself (it proposes, you confirm) or from an imported file (.json or a .md checklist). A task can
+   start a chat that knows the task. Everything is stored on this phone (encrypted when the app lock is on).
+   Imported files and AI proposals are data: every string is cut to size and escaped before it is drawn. */
+'use strict';
+const TK_MAX=3000,TKP='wadnet.tkproj',TKS='wadnet.tksort';
+let tkOpen=new Set(),tkShowDone=false;
+const tkStr=(v,n)=>String(v??'').replace(/\r/g,'').slice(0,n);
+const tkKids=id=>S.tasks.filter(t=>t.parent===id).sort((a,b)=>a.order-b.order);
+const tkTops=()=>S.tasks.filter(t=>!t.parent);
+const tkFind=id=>S.tasks.find(t=>t.id===id);
+const tkProjects=()=>[...new Set(S.tasks.map(t=>t.project).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+const tkLate=t=>!t.done&&t.due&&t.due<today();
+function tkDue(d){if(!d)return '';const t0=new Date(today()+'T00:00'),x=new Date(d+'T00:00'),n=Math.round((x-t0)/864e5);
+  return n===0?word('Today'):n===1?word('Tomorrow'):n===-1?word('Yesterday'):x.toLocaleDateString(LOC(),{month:'short',day:'numeric',...(x.getFullYear()!==t0.getFullYear()?{year:'numeric'}:{})});}
+async function tkSave(){S.tasks=S.tasks.slice(0,TK_MAX);await DB.set('tasks',S.tasks);buildDocs();tkBadge();}
+function tkBadge(){const n=S.tasks.filter(t=>!t.done&&t.due&&t.due<=today()).length,d=$('tk-dot');if(d)d.hidden=!n;}
+function tkNextOrder(parent,project){const sib=S.tasks.filter(t=>t.parent===parent&&(parent||t.project===project));return sib.length?Math.max(...sib.map(t=>t.order||0))+1:1;}
+/* add one task and its sub-tasks; returns the new task */
+function tkAdd(o,parent=null,src='me'){const now=Date.now(),p=parent?tkFind(parent):null;
+  const t={id:uid(),key:tkStr(o.key||o.id,120),title:tkStr(o.title,200).trim()||'Untitled task',desc:tkStr(o.desc??o.description??o.notes,20000),
+    project:p?p.project:tkStr(o.project,60).trim(),parent:p?p.id:null,order:0,due:okDate(o.due)?o.due:'',done:!!o.done,created:now,updated:now,src,chats:[]};
+  t.order=tkNextOrder(t.parent,t.project);S.tasks.push(t);
+  (Array.isArray(o.subtasks||o.children||o.tasks)?(o.subtasks||o.children||o.tasks):[]).slice(0,200).forEach(s=>s&&tkAdd(s,t.id,src));return t;}
+function tkDel(t){const gone=[t,...S.tasks.filter(x=>x.parent===t.id)];const ids=new Set(gone.map(x=>x.id));S.tasks=S.tasks.filter(x=>!ids.has(x.id));return gone;}
+function tkMove(t,dir){const sib=t.parent?tkKids(t.parent):tkTops().filter(x=>x.project===t.project&&x.done===t.done).sort((a,b)=>a.order-b.order);
+  const i=sib.indexOf(t),j=i+dir;if(i<0||j<0||j>=sib.length)return;const o=sib[j].order;sib[j].order=t.order;t.order=o;if(o===sib[j].order)t.order+=dir;tkSave();drawTasks();}
+
+/* list items in an AI answer (bullets, numbers, checkboxes) become sub-tasks */
+function tkListItems(text){return String(text||'').split('\n').map(l=>l.match(/^\s{0,3}(?:[-*•]|\d+[.)])\s+(?:\[[ xX]\]\s*)?(.+)$/)).filter(Boolean)
+  .map(m=>plain(m[1]).replace(/\s+/g,' ').trim()).filter(s=>s.length>1).slice(0,40).map(s=>{const k=s.search(/[:–—]\s/);return k>3&&k<120?{title:s.slice(0,k).trim(),desc:s.slice(k+1).replace(/^[\s–—]+/,'')}:{title:s.slice(0,200)};});}
+
+/* ---------- import: .json ({tasks:[...]} or a list) or a .md checklist ---------- */
+function tkParseMd(text){const out=[];let project='',stack=[];
+  String(text).split('\n').forEach(raw=>{const l=raw.replace(/\t/g,'  ');let m;
+    if((m=l.match(/^#{1,3}\s+(.+)/))){project=plain(m[1]).trim().slice(0,60);stack=[];return;}
+    if((m=l.match(/^(\s*)(?:[-*•]|\d+[.)])\s+(\[[ xX]\]\s*)?(.+)$/))){const ind=m[1].length,s=plain(m[3]).trim(),k=s.search(/\s[–—]\s|:\s/);
+      const it={title:(k>3&&k<160?s.slice(0,k):s).trim(),desc:k>3&&k<160?s.slice(k+1).replace(/^[\s:–—]+/,''):'',done:/x/i.test(m[2]||''),project,subtasks:[]};
+      while(stack.length&&stack[stack.length-1].ind>=ind)stack.pop();
+      (stack.length?stack[stack.length-1].it.subtasks:out).push(it);stack.push({ind,it});return;}
+    if(stack.length&&l.trim()){const it=stack[stack.length-1].it;it.desc=(it.desc?it.desc+'\n':'')+l.trim().replace(/^>\s?/,'');}});
+  return {tasks:out};}
+function tkImportData(j){const list=Array.isArray(j)?j:Array.isArray(j.tasks)?j.tasks:null;if(!list)throw new Error('No tasks found in that file.');
+  const def=tkStr(j.project,60).trim();let added=0,updated=0;
+  const walk=(o,parent)=>{if(!o||typeof o!=='object')return;const project=parent?'':(tkStr(o.project,60).trim()||def),key=tkStr(o.key||o.id,120);
+    const was=key?S.tasks.find(t=>t.key===key&&(t.parent?true:t.project===project)):null;
+    if(was){was.title=tkStr(o.title,200).trim()||was.title;const d=o.desc??o.description??o.notes;if(d!=null)was.desc=tkStr(d,20000);if(okDate(o.due))was.due=o.due;if(o.done)was.done=true;was.updated=Date.now();updated++;
+      (o.subtasks||o.children||[]).forEach(s=>walk(s,was.id));return;}
+    const t=tkAdd({...o,project,subtasks:[]},parent,'import');added++;(Array.isArray(o.subtasks||o.children)?(o.subtasks||o.children):[]).slice(0,200).forEach(s=>walk(s,t.id));};
+  list.slice(0,TK_MAX).forEach(o=>walk(o,null));return {added,updated};}
+async function tkImport(e){const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{if(f.size>2e6)throw new Error('That file is too big for a task list (2 MB at most).');const txt=await f.text();let j;
+    if(/\.json$/i.test(f.name)||/^\s*[\[{]/.test(txt)){try{j=JSON.parse(txt);}catch(x){throw new Error('That .json file could not be read.');}}else j=tkParseMd(txt);
+    const r=tkImportData(j);await tkSave();drawTasks();toast(`${r.added} added${r.updated?`, ${r.updated} updated`:''}`);}
+  catch(err){alert(err.message);}}
+function tkExport(){const strip=t=>({id:t.key||t.id,title:t.title,...(t.desc?{desc:t.desc}:{}),...(t.due?{due:t.due}:{}),...(t.done?{done:true}:{}),...(tkKids(t.id).length?{subtasks:tkKids(t.id).map(strip)}:{})});
+  const data={app:'wadner-labs-tasks',version:1,exported:new Date().toISOString(),tasks:tkTops().sort((a,b)=>a.project.localeCompare(b.project)||a.order-b.order).map(t=>({...strip(t),project:t.project}))};
+  const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='wadner-labs-tasks.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
+
+/* ---------- the Tasks page ---------- */
+function drawTasks(){const box=$('tasks');if(!box)return;const proj=localStorage.getItem(TKP)||'',sort=localStorage.getItem(TKS)||'order',P=tkProjects();
+  const chips=$('tk-chips');chips.innerHTML=P.length?[['','All'],...P.map(p=>[p,p])].map(([k,v])=>`<button class="chip${proj===k?' on':''}" data-p="${esc(k)}">${esc(v)}</button>`).join(''):'';
+  chips.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{localStorage.setItem(TKP,b.dataset.p);drawTasks();});
+  $('tk-sort').textContent=sort==='due'?word('By due date'):word('My order');
+  const tops=tkTops().filter(t=>!proj||t.project===proj),open=tops.filter(t=>!t.done),done=tops.filter(t=>t.done);
+  const n=tkTops().filter(t=>!t.done).length;$('tk-count').textContent=n?n+' '+word('open'):word('Nothing open');
+  const ord=l=>sort==='due'?l.slice().sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||a.order-b.order):l.slice().sort((a,b)=>(!a.project)-(!b.project)||(a.project||'').localeCompare(b.project||'')||a.order-b.order);
+  const row=(t,sub)=>{const k=tkKids(t.id),kd=k.filter(x=>x.done).length,isOpen=tkOpen.has(t.id);
+    return `<div class="tk${sub?' sub':''}${t.done?' done':''}${tkLate(t)?' late':''}" data-id="${esc(t.id)}"><button class="chk" data-done aria-label="${t.done?'Mark not done':'Mark done'}">${I('check','sm')}</button>
+      <button class="c" data-open><b>${esc(t.title)}</b><span class="meta">${t.due?`<span class="due">${I('cal','sm')}${esc(tkDue(t.due))}</span>`:''}${k.length?`<span>${kd}/${k.length} ${word('sub-tasks')}</span>`:''}${t.chats&&t.chats.length?`<span>${I('chat','sm')}${t.chats.length}</span>`:''}</span>${t.desc?`<span class="d">${esc(firstLine(t.desc).slice(0,140))}</span>`:''}</button>
+      <div class="ra">${sort==='order'&&!t.done?`<button data-up aria-label="Move up">${I('up','sm')}</button><button data-down aria-label="Move down">${I('down','sm')}</button>`:''}</div></div>
+      ${k.length&&!sub?`<button class="tk-kids" data-kids aria-expanded="${isOpen}">${I(isOpen?'chevd':'chevr','sm')}${isOpen?word('Hide sub-tasks'):word('Show sub-tasks')}</button>${isOpen?`<div class="tk-subs">${k.map(x=>row(x,true)).join('')}</div>`:''}`:''}`;};
+  let h='';if(!tops.length)h=`<p class="empty">${word('No tasks yet. Tap + to add one, import a task file, or ask in Chat: “make me a task list for launching ChefInnit”.')}</p>`;
+  else{let last=null;ord(open).forEach(t=>{if(!proj&&sort==='order'&&t.project!==last){last=t.project;h+=`<div class="day">${esc(t.project||word('No project'))}</div>`;}h+=row(t,false);});
+    if(!open.length)h+=`<p class="empty">${word('Everything here is done.')}</p>`;
+    if(done.length)h+=`<details class="fold"${tkShowDone?' open':''}><summary>${word('Done')} (${done.length})</summary>${done.sort((a,b)=>b.updated-a.updated).map(t=>row(t,false)).join('')}</details>`;}
+  box.innerHTML=h;const fd=box.querySelector('details.fold');if(fd)fd.ontoggle=()=>tkShowDone=fd.open;
+  box.querySelectorAll('.tk').forEach(el=>{const t=tkFind(el.dataset.id);if(!t)return;
+    el.querySelector('[data-done]').onclick=()=>{t.done=!t.done;t.updated=Date.now();if(t.done&&!t.parent)tkKids(t.id).forEach(x=>x.done=true);
+      if(!t.done&&t.parent){const p=tkFind(t.parent);if(p)p.done=false;}tkSave();drawTasks();};
+    el.querySelector('[data-open]').onclick=()=>tkSheet(t);
+    const u=el.querySelector('[data-up]'),d=el.querySelector('[data-down]');if(u)u.onclick=()=>tkMove(t,-1);if(d)d.onclick=()=>tkMove(t,1);
+    const kb=el.nextElementSibling;if(kb&&kb.matches('[data-kids]'))kb.onclick=()=>{tkOpen.has(t.id)?tkOpen.delete(t.id):tkOpen.add(t.id);drawTasks();};});}
+
+/* add or edit a task; o = an existing task, or {title,desc,project,parent,subs} for a new one */
+function tkSheet(o,opts={}){closeSheet();const t=o&&o.id?o:null,p=t?(t.parent&&tkFind(t.parent)):(o&&o.parent&&tkFind(o.parent));const d=t||o||{};
+  const subs=t?tkKids(t.id):[],list=(opts.subs||[]),proj=d.project||(p&&p.project)||localStorage.getItem(TKP)||'';
+  const el=document.createElement('div');el.className='sheet-wrap';el.innerHTML=`<div class="sheet-back"></div><form class="sheet" role="dialog" aria-label="${t?'Task':'New task'}">
+    <div class="grab"></div><div class="sh-h">${I('tasks')}<b>${t?(t.parent?word('Sub-task'):word('Task')):(p?word('New sub-task'):word('New task'))}</b><button type="button" class="iconbtn sh-x" aria-label="Close">${I('x','sm')}</button></div>
+    ${p?`<p class="small muted" style="margin:0 0 6px">${word('Part of')}: <b>${esc(p.title)}</b></p>`:''}
+    <label class="field"><span>${word('Task')}</span><input name="title" required maxlength="200" value="${esc(d.title||'')}"></label>
+    <label class="field"><span>${word('Description')}</span><textarea name="desc" style="min-height:110px" placeholder="${word('What done looks like, links, notes.')}">${esc(d.desc||'')}</textarea></label>
+    <div class="row" style="flex-wrap:nowrap">${p?'':`<label class="field" style="flex:1.2;min-width:0"><span>${word('Project')}</span><input name="project" maxlength="60" list="tk-projs" value="${esc(proj)}" placeholder="ChefInnit"></label><datalist id="tk-projs">${tkProjects().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`}
+      <label class="field" style="flex:1;min-width:0"><span>${word('Due (optional)')}</span><input name="due" type="date" value="${esc(d.due||'')}"></label></div>
+    ${list.length?`<label class="row small"><input type="checkbox" name="mk" checked> ${word('Make the')} ${list.length} ${word('list items sub-tasks')}</label>`:''}
+    ${opts.into?`<label class="row small"><input type="checkbox" name="into"> ${word('Add as sub-tasks of')} “${esc(opts.into.title)}”</label>`:''}
+    ${t&&!t.parent?`<div class="tk-sh-subs"><div class="dh"><b>${word('Sub-tasks')}</b><span class="meta">${subs.filter(x=>x.done).length}/${subs.length}</span></div>
+      ${subs.map(x=>`<div class="tk-li${x.done?' done':''}" data-id="${esc(x.id)}"><button type="button" class="chk" data-done aria-label="Done">${I('check','sm')}</button><button type="button" class="c" data-open>${esc(x.title)}${x.due?` <span class="muted small">· ${esc(tkDue(x.due))}</span>`:''}</button></div>`).join('')}
+      <div class="row" style="flex-wrap:nowrap;margin-top:6px"><input name="newsub" maxlength="200" placeholder="${word('Add a sub-task')}" style="flex:1;min-width:0"><button type="button" class="btn sm" data-addsub>${I('plus','sm')}${word('Add')}</button></div></div>`:''}
+    ${t&&t.chats&&t.chats.length?`<div class="tk-sh-subs"><div class="dh"><b>${word('Chats about this task')}</b></div>${t.chats.map(id=>S.chats.find(c=>c.id===id)).filter(Boolean).map(c=>`<button type="button" class="tk-chat" data-chat="${esc(c.id)}">${I('chat','sm')}${esc(c.title||'Chat')}</button>`).join('')||`<p class="small muted">${word('Those chats were deleted.')}</p>`}</div>`:''}
+    <div class="row" style="margin-top:12px"><button class="btn pri" type="submit">${I('check','sm')}${word('Save')}</button>${t?`<button class="btn" type="button" data-chat-new>${I('chat','sm')}${word('Chat about it')}</button>${!t.parent?`<button class="btn" type="button" data-sub>${I('plus','sm')}${word('Sub-task')}</button>`:''}<button class="btn ghost danger" type="button" data-del>${I('trash','sm')}</button>`:`<button class="btn ghost" type="button" data-cancel>${word('Cancel')}</button>`}</div></form>`;
+  document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('in'));const f=el.querySelector('form');
+  el.querySelector('.sheet-back').onclick=closeSheet;el.querySelector('.sh-x').onclick=closeSheet;const c=el.querySelector('[data-cancel]');if(c)c.onclick=closeSheet;
+  const read=()=>{const v=Object.fromEntries(new FormData(f));return {title:tkStr(v.title,200).trim(),desc:tkStr(v.desc,20000),project:tkStr(v.project,60).trim(),due:okDate(v.due)?v.due:'',mk:!!v.mk,into:!!v.into};};
+  const store=()=>{const v=read();if(!v.title)return null;if(t){t.title=v.title;t.desc=v.desc;if(!t.parent){t.project=v.project;tkKids(t.id).forEach(x=>x.project=v.project);}t.due=v.due;t.updated=Date.now();return t;}
+    if(v.into&&opts.into){(v.mk&&list.length?list:[{title:v.title,desc:v.desc,due:v.due}]).forEach(s=>tkAdd(s,opts.into.id,opts.src||'chat'));return opts.into;}
+    return tkAdd({title:v.title,desc:v.desc,project:v.project,due:v.due,subtasks:v.mk?list:[]},p?p.id:null,opts.src||'me');};
+  f.onsubmit=e=>{e.preventDefault();const r=store();if(!r)return;tkSave();closeSheet();drawTasks();toast(t?word('Saved'):word('Added to Tasks'));};
+  if(!t)return;
+  el.querySelectorAll('.tk-li').forEach(li=>{const x=tkFind(li.dataset.id);li.querySelector('[data-done]').onclick=()=>{x.done=!x.done;x.updated=Date.now();if(!x.done)t.done=false;store();tkSave();drawTasks();tkSheet(t);};li.querySelector('[data-open]').onclick=()=>{store();tkSave();tkSheet(x);};});
+  const ns=f.querySelector('[name=newsub]'),add=()=>{const s=ns.value.trim();if(!s)return;store();tkAdd({title:s},t.id);tkSave();drawTasks();tkSheet(t);setTimeout(()=>{const n=document.querySelector('.sheet [name=newsub]');if(n)n.focus();},60);};
+  if(ns){ns.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add();}};f.querySelector('[data-addsub]').onclick=add;}
+  const sb=f.querySelector('[data-sub]');if(sb)sb.onclick=()=>{store();tkSave();tkSheet({parent:t.id});};
+  f.querySelector('[data-chat-new]').onclick=()=>{store();tkSave();closeSheet();tkChat(t);};
+  f.querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>{store();tkSave();closeSheet();openChat(b.dataset.chat);});
+  f.querySelector('[data-del]').onclick=()=>{const n=tkKids(t.id).length;if(!confirm(n?`Delete this task and its ${n} sub-tasks?`:'Delete this task?'))return;
+    const gone=tkDel(t);tkSave();closeSheet();drawTasks();undoBar(word('Task deleted'),()=>{S.tasks.push(...gone);tkSave();drawTasks();});};}
+
+/* ---------- tasks and chat ---------- */
+/* start a new chat that knows this task */
+function tkChat(t){newChat();S.taskChat=t.id;tkBanner();q.value=t.parent?word('Help me finish this sub-task.'):word('Help me get this task done. What is the next step?');grow();q.focus();}
+function tkBanner(){thread.querySelector('.tkban')?.remove();const t=S.taskChat&&tkFind(S.taskChat);if(!t)return;
+  thread.insertAdjacentHTML('afterbegin',`<div class="tkban">${I('tasks','sm')}<span>${word('Chat about task')}: <b>${esc(t.title)}</b></span><button aria-label="Open task" data-o>${I('chevr','sm')}</button></div>`);
+  thread.querySelector('.tkban [data-o]').onclick=()=>tkSheet(t);}
+/* called when a chat is first saved */
+function tkLinkChat(c){const t=S.taskChat&&tkFind(S.taskChat);if(!t||c.task)return;c.task=t.id;c.title=(word('Task')+': '+t.title).slice(0,80);t.chats=[...new Set([...(t.chats||[]),c.id])].slice(-20);tkSave();}
+/* what the AI sees: the task this chat is about, and the open tasks (with ids, so it can mark them done) */
+function tkContext(){const out=[],t=S.taskChat&&tkFind(S.taskChat);
+  if(t){const p=t.parent&&tkFind(t.parent),k=tkKids(t.id);
+    out.push('THIS CHAT IS ABOUT MY TASK (help me finish it)\n'+[`[${t.id}] ${t.title}${t.done?' (done)':''}`,t.project&&'Project: '+t.project,t.due&&'Due: '+t.due,p&&'Part of: '+p.title,t.desc&&'Description:\n'+t.desc.slice(0,6000),
+      k.length&&'Sub-tasks:\n'+k.map(x=>`- [${x.done?'x':' '}] [${x.id}] ${x.title}${x.due?' (due '+x.due+')':''}`).join('\n')].filter(Boolean).join('\n'));}
+  const open=tkTops().filter(x=>!x.done).sort((a,b)=>(a.project||'').localeCompare(b.project||'')||a.order-b.order).slice(0,25);
+  if(open.length)out.push('MY OPEN TASKS (in my order)\n'+open.map(x=>{const k=tkKids(x.id);return `- [${x.id}] ${x.project?x.project+': ':''}${x.title}${x.due?' (due '+x.due+')':''}${k.length?` (${k.filter(y=>y.done).length}/${k.length} sub-tasks done)`:''}`;}).join('\n'));
+  return out.join('\n\n');}
+/* AI proposals: {"tasks":[{title,desc,project,due,subtasks}], "done_tasks":["id"]} — confirmed with one tap */
+function tkPropsHTML(a){if(!a)return '';let h='';const T=Array.isArray(a.tasks)?a.tasks.filter(x=>x&&x.title).slice(0,30):[],Dn=Array.isArray(a.done_tasks)?a.done_tasks.map(id=>tkFind(String(id))).filter(t=>t&&!t.done):[];
+  if(T.length){const into=S.taskChat&&tkFind(S.taskChat);const n=T.reduce((s,x)=>s+1+(Array.isArray(x.subtasks)?x.subtasks.length:0),0);
+    h+=`<div class="tprop" data-k="add"><span class="k">${word('Add to Tasks?')}</span>${T.map(x=>`<b>${esc(tkStr(x.title,200))}</b>${Array.isArray(x.subtasks)&&x.subtasks.length?`<ul>${x.subtasks.slice(0,12).map(s=>`<li>${esc(tkStr(s&&s.title,200))}</li>`).join('')}${x.subtasks.length>12?`<li>+${x.subtasks.length-12}</li>`:''}</ul>`:''}`).join('')}
+      <div class="row" style="margin-top:8px"><button class="btn pri sm" data-ok>${I('tasks','sm')}${word('Add')} ${n}</button>${into?`<button class="btn sm" data-into>${word('Add under this task')}</button>`:''}<button class="btn ghost sm" data-no>${word('No')}</button></div></div>`;}
+  if(Dn.length)h+=`<div class="tprop" data-k="done"><span class="k">${word('Mark done?')}</span>${Dn.map(t=>`<b>${esc(t.title)}</b>`).join('')}<div class="row" style="margin-top:8px"><button class="btn pri sm" data-ok>${I('check','sm')}${word('Mark done')}</button><button class="btn ghost sm" data-no>${word('No')}</button></div></div>`;
+  return h;}
+function tkBindProps(el,a){el.querySelectorAll('.tprop').forEach(p=>{const fin=m=>{p.innerHTML=`<span class="small">${m}</span>`;};p.querySelector('[data-no]').onclick=()=>fin(word('Not added.'));
+  if(p.dataset.k==='add'){const T=a.tasks.filter(x=>x&&x.title).slice(0,30);
+    p.querySelector('[data-ok]').onclick=()=>{T.forEach(x=>tkAdd(x,null,'ai'));tkSave();drawTasks();fin(word('Added to Tasks.'));};
+    const i=p.querySelector('[data-into]');if(i)i.onclick=()=>{const into=tkFind(S.taskChat);if(!into)return;T.forEach(x=>{tkAdd({title:x.title,desc:x.desc,due:x.due},into.id,'ai');(x.subtasks||[]).forEach(s=>s&&tkAdd(s,into.id,'ai'));});tkSave();drawTasks();fin(word('Added under this task.'));};}
+  else p.querySelector('[data-ok]').onclick=()=>{(a.done_tasks||[]).map(id=>tkFind(String(id))).filter(Boolean).forEach(t=>{t.done=true;t.updated=Date.now();});tkSave();drawTasks();fin(word('Marked done.'));};});}
+/* the Task button under an answer */
+function tkFromAnswer(text,from){const clean=plain(text),items=tkListItems(text),into=S.taskChat&&tkFind(S.taskChat);
+  tkSheet({title:(from||firstLine(clean)).slice(0,200),desc:clean},{subs:items,into,src:'chat'});}
+
+/* the Tasks page controls */
+$('tk-new').innerHTML=I('plus');$('tk-new').onclick=()=>tkSheet(null);
+$('tk-file').onchange=tkImport;
+$('tk-sort').onclick=()=>{localStorage.setItem(TKS,(localStorage.getItem(TKS)||'order')==='order'?'due':'order');drawTasks();};
+$('tk-exp').onclick=tkExport;

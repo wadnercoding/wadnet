@@ -171,6 +171,33 @@ body:not(.chat) .composer{display:none}
 .rem .ra{display:flex;flex-direction:column;gap:4px}
 .rem .ra button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;color:var(--ink);padding:0}
 .rem .ra button.danger{color:var(--bad)}
+.tk{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:10px 10px 10px 12px;margin:7px 0;min-width:0}
+.tk.sub{margin:5px 0 5px 22px;padding:8px 8px 8px 10px;border-radius:12px}
+.tk .chk,.tk-li .chk{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:transparent;flex:none;display:grid;place-items:center;padding:0;margin-top:1px;color:transparent}
+.tk.done .chk,.tk-li.done .chk{background:var(--ok);border-color:var(--ok);color:#fff}
+.tk .c{flex:1;min-width:0;text-align:left;border:0;background:transparent;padding:0;color:var(--ink);font:inherit}
+.tk .c b{display:block;overflow-wrap:anywhere;line-height:1.35}
+.tk.done .c b,.tk-li.done .c{text-decoration:line-through;color:var(--muted)}
+.tk .meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--muted);margin-top:3px}
+.tk .meta>span{display:inline-flex;align-items:center;gap:4px}
+.tk.late .due{color:var(--bad);font-weight:600}
+.tk .d{display:block;font-size:13.5px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.tk .ra{display:flex;flex-direction:column;gap:4px}
+.tk .ra button{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;color:var(--ink);padding:0}
+.tk-kids{display:flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--brand);font-size:13px;font-weight:600;padding:0 0 4px 22px}
+.tk-sh-subs{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.tk-sh-subs .dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.tk-sh-subs input{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:9px 12px;outline:none;min-width:0}.tk-sh-subs input:focus{border-color:var(--brand)}
+.tk-li{display:flex;gap:10px;align-items:center;padding:5px 0}
+.tk-li .c{flex:1;min-width:0;text-align:left;border:0;background:transparent;padding:0;color:var(--ink);font:inherit;overflow-wrap:anywhere}
+.tk-chat{display:flex;align-items:center;gap:6px;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 10px;margin:4px 0;font:inherit;font-size:14px}
+.tkban{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:12px;padding:8px 10px;margin:4px 0 10px;font-size:14px}
+.tkban span{flex:1;min-width:0;overflow-wrap:anywhere}.tkban button{border:0;background:transparent;color:var(--ink);padding:4px;display:grid;place-items:center}
+.tprop{border:1px dashed color-mix(in srgb,var(--brand) 45%,var(--line));border-radius:13px;padding:10px 12px;margin-top:10px;background:var(--bg)}
+.tprop .k{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--brand)}
+.tprop b{display:block;margin-top:4px}.tprop ul{margin:2px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted)}
+.linkbtn{border:0;background:transparent;color:var(--brand);padding:0;font:inherit;text-decoration:underline}
+.dock{padding-left:12px;padding-right:12px}
 .empty{color:var(--muted);text-align:center;padding:26px 10px}
 details.fold>summary{cursor:pointer;color:var(--brand);font-weight:600;font-size:14px;padding:8px 2px;list-style:none}
 details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
@@ -280,6 +307,14 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
     <div class="thread" id="thread"></div>
   </section>
 
+  <!-- TASKS -->
+  <section class="view" id="v-tasks" hidden>
+    <div class="toolrow"><span class="toolnote" id="tk-count"></span><button class="btn sm ghost" id="tk-sort" type="button">My order</button><label class="btn sm" title="Import a task file (.json or a .md checklist)">Import<input type="file" id="tk-file" accept=".json,.md,.txt,application/json,text/markdown,text/plain" hidden></label><button class="addbtn" id="tk-new" aria-label="New task" title="New task"></button></div>
+    <div class="chips" id="tk-chips"></div>
+    <div id="tasks"></div>
+    <p class="small muted">Import a task file from Files: a .json task list or a .md checklist (“- [ ] Task”, indent for sub-tasks, “## Project” headings). Ask in Chat to make tasks, or tap Task under an answer. <button class="linkbtn" id="tk-exp" type="button">Export tasks</button></p>
+  </section>
+
   <!-- NOTES -->
   <section class="view" id="v-notes" hidden>
     <div class="toolrow"><label class="search"><span id="ic-search"></span><input id="note-q" type="search" placeholder="Search notes" aria-label="Search notes"></label><button class="addbtn" id="note-new" aria-label="New note" title="New note"></button></div>
@@ -379,12 +414,13 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
 </form>
 
 
-<nav class="dock" aria-label="Wadner Labs"><button data-go="chat" class="on" aria-label="Chat" title="Chat"><span data-ic="chat"></span></button><button data-go="notes" aria-label="Notes" title="Notes"><span data-ic="note"></span></button><button data-go="rem" aria-label="Reminders" title="Reminders"><span data-ic="bell"></span><i class="dot" id="dock-dot" hidden></i></button></nav>
+<nav class="dock" aria-label="Wadner Labs"><button data-go="chat" class="on" aria-label="Chat" title="Chat"><span data-ic="chat"></span></button><button data-go="tasks" aria-label="Tasks" title="Tasks"><span data-ic="tasks"></span><i class="dot" id="tk-dot" hidden></i></button><button data-go="notes" aria-label="Notes" title="Notes"><span data-ic="note"></span></button><button data-go="rem" aria-label="Reminders" title="Reminders"><span data-ic="bell"></span><i class="dot" id="dock-dot" hidden></i></button></nav>
 <div class="actbar" id="actbar" role="status" aria-live="polite" hidden><span id="actbar-t"></span><button id="actbar-b">Undo</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="i18n.js"></script>
 <script src="lock.js"></script>
 <script src="app.js"></script>
+<script src="tasks.js"></script>
 </body>
 </html>

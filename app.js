@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.13.0';
+const VERSION='1.14.0';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=(m,ms=2200)=>{const t=$('toast');t.textContent=m;t.classList.add('in');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('in'),ms);};
@@ -12,6 +12,7 @@ const P={chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>
   note:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
   bell:'<path d="M18 16V11a6 6 0 1 0-12 0v5l-2 2h16z"/><path d="M10 21a2 2 0 0 0 4 0"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  tasks:'<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/>',down:'<path d="M12 5v14M5 12l7 7 7-7"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', up:'<path d="M12 19V5M5 12l7-7 7 7"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>',
   chevr:'<path d="M9 6l6 6-6 6"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
@@ -42,7 +43,7 @@ const DB={db:null,
     return new Promise((ok,no)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(s,k);t.oncomplete=()=>ok();t.onerror=()=>no(t.error);});},
   async keys(){const db=await this.open();return new Promise((ok,no)=>{const r=db.transaction('kv').objectStore('kv').getAllKeys();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});},
   async clear(){const db=await this.open();return new Promise(ok=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').clear();t.oncomplete=()=>ok();});}};
-const S={lab:null,prof:null,notes:[],rems:[],chat:[],docs:[],ups:[],chats:[],cur:null};
+const S={lab:null,prof:null,notes:[],rems:[],tasks:[],chat:[],docs:[],ups:[],chats:[],cur:null,taskChat:null};
 const AIK='wadnet.ai',MODEK='wadnet.aimode';
 const CK='wadnet.conns',AK='wadnet.active';
 const PROV={anthropic:'Anthropic (Claude)',openai:'OpenAI (ChatGPT)',gemini:'Google Gemini',deepseek:'DeepSeek',compat:'Other (OpenAI-compatible)'};
@@ -103,6 +104,7 @@ function buildDocs(){const L=S.lab,D=[];const add=(kind,title,text,extra)=>{if(!
   if(hasProf()){const p=S.prof;add('Profile','My goals and focus',profText(p));add('Profile','How Wadner Labs should work with me',profRules(p));p.goals.forEach((g,i)=>add('Profile',(i===p.focus?'#1 focus: ':'Goal: ')+g.t,[g.next&&'Next step: '+g.next,g.by&&'By '+g.by].filter(Boolean).join('\n')));}
   S.notes.forEach(n=>add('My note',n.title,n.text+(n.tags&&n.tags.length?'\nTags: '+n.tags.join(', '):''),{note:n.id,date:n.updated}));
   S.ups.forEach(u=>add('Source update · '+u.section,u.title,u.text+(u.applied?'\n(Added to your data file)':'\n(Waiting for your next data file)'),{up:u.id}));
+  S.tasks.forEach(x=>{const p=x.parent&&S.tasks.find(y=>y.id===x.parent);add(x.parent?'Sub-task':'Task',x.title,[x.done?'(done)':'(open)',x.project&&'Project: '+x.project,p&&'Part of: '+p.title,x.due&&'Due '+x.due,x.desc].filter(Boolean).join('\n'),{task:x.id});});
   S.rems.forEach(r=>add('Reminder',r.title,`${r.date} ${r.time}${r.done?' (done)':''}${r.note?'\n'+r.note:''}`,{rem:r.id}));
   D.forEach(d=>d.lc=(d.kind+' '+d.title+' '+d.text).toLowerCase());S.docs=D;}
 
@@ -127,6 +129,7 @@ function context(q){const hits=search(q,14);const L=S.lab||{};const W=L.who_i_am
   if(L.my_week_and_priorities)parts.push('MY WEEK AND PRIORITIES\n'+flat(L.my_week_and_priorities).slice(0,1500));
   const H=L.how_i_work_with_ai;if(H)parts.push('HOW I WANT AI TO HELP ME\n'+H.my_preferences_for_claude);
   if(up.length)parts.push('MY OPEN REMINDERS\n'+up.map(r=>`- ${r.date} ${r.time}: ${r.title}`).join('\n'));
+  const tc=tkContext();if(tc)parts.push(tc);
   if(recent.length)parts.push('MY LATEST WADNET NOTES\n'+recent.map(n=>`- ${n.title}: ${n.text.slice(0,500)}`).join('\n'));
   if(hits.length)parts.push('MOST RELEVANT TO THIS QUESTION (from my data and notes)\n'+hits.map(d=>`[${d.kind}] ${d.title}\n${d.text.slice(0,1400)}`).join('\n\n'));
   return parts.join('\n\n');}
@@ -148,6 +151,7 @@ For money questions lay out options rather than one recommendation, and say you 
 If they ask you to save a note or set a reminder (or clearly wants one), add at the very end exactly one block like:
 <wadnet>{"notes":[{"title":"...","text":"...","tags":["..."]}],"reminders":[{"title":"...","date":"YYYY-MM-DD","time":"HH:MM","note":"..."}]}</wadnet>
 Use only the keys you need; work out real dates from today's date. Wadner Labs will ask them to confirm before saving.
+If they ask for tasks, a plan, a to-do list or next steps to track (or a task chat reaches clear next steps), put them in the same block as "tasks":[{"title":"...","desc":"what done looks like","project":"...","due":"YYYY-MM-DD","subtasks":[{"title":"...","desc":"..."}]}], in the order to do them, with sub-tasks for the steps; add a due date only when they gave one, and use their existing project names. When they say one of their open tasks (listed with [ids] in the context) is finished, add "done_tasks":["id"].
 Your job is to keep them on track toward their goals: answer what they asked, then connect it to their #1 focus when it matters, and when they report progress, name what moved and the next step.
 When they ask for a weekly check-in, ask what moved on each goal since last week, what got in the way, and agree one next step per goal; offer a reminder for the most important one.
 This chat may include earlier answers written by other AI models (each is marked with the model that wrote it). Treat the whole thread as one conversation: read it, keep its facts and decisions, and continue where it left off.${lang()!=='en'?`\nAlways reply in ${langName()}, unless they write to you in another language.`:''}${S.prof?'\n\nHOW THEY WANT YOU TO WORK (their own words; follow it)\n'+profRules(S.prof):''}
@@ -274,13 +278,14 @@ function emptyChat(){if(S.chat.length||thread.querySelector('.msg,.results'))ret
 function meHTML(m){return `<div class="msg me">${(m.atts||[]).length?`<div class="atts">${m.atts.map((a,i)=>attHTML(a,i)).join('')}</div>`:''}${m.text?esc(m.text).replace(/\n/g,'<br>'):''}</div>`;}
 function bindAtts(el,atts){el.querySelectorAll('.att').forEach(x=>x.onclick=()=>viewAtt(atts[+x.dataset.i]));}
 function aiHTML(m){return `<div class="msg ai" data-q="${esc(m.q||'')}"><div class="who">${I('spark','sm')}${esc(m.model||'Wadner Labs')}</div>${(m.out||[]).length?`<div class="gen">${m.out.map((a,i)=>`<button class="gen-i" data-g="${i}" aria-label="Open">${safeImg(a.full)||safeImg(a.thumb)?`<img src="${safeImg(a.full)||safeImg(a.thumb)}" alt="Generated">`:''}${a.kind==='video'?`<span class="play">${I('video')}</span>`:''}</button>`).join('')}</div>`:''}${m.err?`<p style="color:var(--bad)">${esc(m.err)}</p>`:`<div class="md">${md(m.text)}</div>`}${m.props||''}
-  ${m.err?'':`<div class="acts"><button data-note>${I('note','sm')}Note</button><button data-rem>${I('bell','sm')}Reminder</button><button data-src>${I('db','sm')}Source</button><button data-copy aria-label="Copy">${I('copy','sm')}</button></div>`}</div>`;}
+  ${m.err?'':`<div class="acts"><button data-note>${I('note','sm')}Note</button><button data-rem>${I('bell','sm')}Reminder</button><button data-task>${I('tasks','sm')}Task</button><button data-src>${I('db','sm')}Source</button><button data-copy aria-label="Copy">${I('copy','sm')}</button></div>`}</div>`;}
 function bindAI(el,m){el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>viewAtt(m.out[+b.dataset.g]));const n=el.querySelector('[data-note]');if(!n)return;
+  el.querySelector('[data-task]').onclick=()=>tkFromAnswer(m.text||m.q,m.q);
   if((m.out||[]).length){n.onclick=()=>{addNote({title:(m.q||'Generated').slice(0,120),text:m.text===m.q?'':m.text,tags:[m.out[0].kind==='video'?'video':'image'],atts:m.out.map(keepAtt)});toast('Saved to Notes');};el.querySelector('[data-rem]').onclick=()=>sheet('rem',m.q||m.text,m.q);el.querySelector('[data-src]').onclick=()=>sheet('src',m.text,m.q);return;}
   n.onclick=()=>sheet('note',m.text,m.q);el.querySelector('[data-rem]').onclick=()=>sheet('rem',m.text,m.q);el.querySelector('[data-src]').onclick=()=>sheet('src',m.text,m.q);
   const c=el.querySelector('[data-copy]');if(c)c.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(m.text).then(()=>toast('Copied'));};}
 function append(html){thread.querySelector('.empty-chat')?.remove();thread.insertAdjacentHTML('beforeend',html);return thread.lastElementChild;}
-function renderChat(){thread.innerHTML='';S.chat.forEach(t=>{const me=append(meHTML(t));bindAtts(me,t.atts||[]);if(t.a||t.err){const ai=append(aiHTML({text:t.a,err:t.err,q:t.q,out:t.out,model:t.model}));bindAI(ai,{q:t.q,text:t.a,out:t.out});}});emptyChat();}
+function renderChat(){thread.innerHTML='';S.chat.forEach(t=>{const me=append(meHTML(t));bindAtts(me,t.atts||[]);if(t.a||t.err){const ai=append(aiHTML({text:t.a,err:t.err,q:t.q,out:t.out,model:t.model}));bindAI(ai,{q:t.q,text:t.a,out:t.out});}});emptyChat();tkBanner();}
 function propsHTML(a){let h='';if(!a)return h;
   (a.notes||[]).forEach((n,i)=>h+=`<div class="prop" data-k="n" data-i="${i}"><span class="k">Save note?</span><b>${esc(n.title)}</b><span class="small">${esc((n.text||'').slice(0,300))}</span><div class="row" style="margin-top:8px"><button class="btn pri sm" data-ok>${I('save','sm')}Save note</button><button class="btn ghost sm" data-no>No</button></div></div>`);
   (a.reminders||[]).forEach((r,i)=>h+=`<div class="prop" data-k="r" data-i="${i}"><span class="k">Set reminder?</span><b>${esc(r.title)}</b><span class="small">${esc(fmtWhen(r.date||today(),r.time||'09:00'))}${r.note?' · '+esc(r.note):''}</span><div class="row" style="margin-top:8px"><button class="btn pri sm" data-ok>${I('cal','sm')}Save + Calendar</button><button class="btn sm" data-ok-only>Save only</button><button class="btn ghost sm" data-no>No</button></div></div>`);
@@ -306,14 +311,14 @@ async function ask(q,atts){const turn={q,text:q,atts:atts.map(a=>({id:a.id,name:
     const p=parts(q,atts);const msg={role:'user',text:`${context(q||atts.map(a=>a.name).join(' '))}\n\n---\nMY MESSAGE: ${p.text||'(see attachments)'}`,imgs:p.imgs,pdfs:p.pdfs};msg.content=msg.text;
     const raw=await callAI([...hist,msg],system(),1500,c);const {clean,a}=parseActions(raw);
     turn.a=clean;S.chat.push(turn);S.chat.splice(0,Math.max(0,S.chat.length-80));saveChat();
-    wait.outerHTML=aiHTML({text:clean,props:propsHTML(a),q,model:c.model});const el=thread.lastElementChild;bindAI(el,{q,text:clean});if(a)bindProps(el,a);}
+    wait.outerHTML=aiHTML({text:clean,props:propsHTML(a)+tkPropsHTML(a),q,model:c.model});const el=thread.lastElementChild;bindAI(el,{q,text:clean});if(a){bindProps(el,a);tkBindProps(el,a);}}
   catch(e){turn.err=e.message||String(e);S.chat.push(turn);saveChat();wait.outerHTML=aiHTML({err:turn.err,model:c.model});
     if(/key|model|address/i.test(turn.err))thread.lastElementChild.insertAdjacentHTML('beforeend','<button class="btn sm" data-go="settings">Open Settings</button>'),thread.lastElementChild.querySelector('[data-go]').onclick=()=>go('settings');}
   atBottom();}
 function showResults(q){const R=search(q),T=terms(q);thread.querySelector('.results')?.remove();
   const head=R.length?(R.length===30?'Top 30 matches':R.length+' match'+(R.length>1?'es':'')):'No matches';
   const el=append(`<div class="results"><h3>${I('search','sm')} ${esc(head)} for “${esc(q)}”</h3>${R.map((d,i)=>`<button class="res" data-i="${i}"><span class="k">${esc(d.kind)}</span><b>${hl(d.title,T)}</b><span class="t">${hl(d.text.slice(0,900),T)}</span></button>`).join('')||`<p class="empty">${S.docs.length?'Nothing in your data or notes matches.':'Load your Wadner Labs file in Settings to search it.'}</p>`}</div>`);
-  el.querySelectorAll('.res').forEach(b=>b.onclick=()=>{const d=R[+b.dataset.i];if(d.note){go('notes');openNote(d.note);return;}if(d.rem){go('rem');return;}b.classList.toggle('open');});atBottom();}
+  el.querySelectorAll('.res').forEach(b=>b.onclick=()=>{const d=R[+b.dataset.i];if(d.note){go('notes');openNote(d.note);return;}if(d.rem){go('rem');return;}if(d.task){const x=S.tasks.find(y=>y.id===d.task);go('tasks');if(x)tkSheet(x);return;}b.classList.toggle('open');});atBottom();}
 
 /* ---------- save from a response: note, reminder or source update (whole answer or a selection) ---------- */
 const SECTIONS=['Who I am and goals','Timeline','Career','Skills','Projects','Research','Network','Money','Travel and homes','Book ideas','Notes and interests','Other'];
@@ -517,7 +522,7 @@ const dec=a=>{const o={...a};if(a.blobB64){const bin=atob(a.blobB64),u=new Uint8
 $('exp').onclick=async()=>{const st=$('exp-state');st.textContent='';
   const pass=await lkNewPass();if(!pass)return;st.textContent='Encrypting…';
   const notes=await Promise.all(S.notes.map(async n=>({...n,atts:await Promise.all((n.atts||[]).map(enc))})));
-  const data={app:'wadnet',version:VERSION,exported:new Date().toISOString(),profile:S.prof,notes,reminders:S.rems,source_updates:S.ups};
+  const data={app:'wadnet',version:VERSION,exported:new Date().toISOString(),profile:S.prof,notes,reminders:S.rems,tasks:S.tasks,source_updates:S.ups};
   let sealed;try{sealed=await lkSealBackup(data,pass);}catch(e){st.textContent='Could not encrypt the backup.';return;}
   const file=new File([JSON.stringify(sealed)],'wadnet-notes.json',{type:'application/json'});
   /* a fresh tap to save: the share sheet needs one, and encrypting took a moment */
@@ -531,10 +536,10 @@ $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
     const str=(v,n)=>String(v??'').slice(0,n),clean1=n=>({id:str(n.id,40)||uid(),title:str(n.title,200)||'Untitled',text:str(n.text,200000),tags:Array.isArray(n.tags)?n.tags.map(x=>str(x,40)).slice(0,20):[],created:+n.created||Date.now(),updated:+n.updated||Date.now(),atts:Array.isArray(n.atts)?n.atts:[]});
     j.notes=(j.notes||[]).map(clean1);j.reminders=(j.reminders||[]).filter(r=>r&&okDate(r.date)).map(r=>({id:str(r.id,40)||uid(),title:str(r.title,200),date:r.date,time:okTime(r.time)?r.time:'09:00',note:str(r.note,5000),done:!!r.done,created:+r.created||Date.now(),...(r.kind==='checkin'?{kind:'checkin'}:{}),...(r.repeat==='weekly'?{repeat:'weekly'}:{})}));
     j.source_updates=(j.source_updates||[]).map(u=>({id:str(u.id,40)||uid(),section:str(u.section,60),title:str(u.title,200),text:str(u.text,20000),from:str(u.from,500),at:+u.at||Date.now(),applied:!!u.applied}));
-    const ids=new Set(S.notes.map(n=>n.id)),rids=new Set(S.rems.map(r=>r.id));let a=0;(j.notes||[]).forEach(n=>{if(!ids.has(n.id)){S.notes.push({...n,atts:(n.atts||[]).map(dec)});a++;}});(j.reminders||[]).forEach(r=>{if(!rids.has(r.id)){S.rems.push(r);a++;}});const uids=new Set(S.ups.map(u=>u.id));(j.source_updates||[]).forEach(u=>{if(!uids.has(u.id)){S.ups.push(u);a++;}});await DB.set('ups',S.ups);drawUps();if(j.profile&&!hasProf()){await saveProf(j.profile);a++;}
+    const ids=new Set(S.notes.map(n=>n.id)),rids=new Set(S.rems.map(r=>r.id));let a=0;(j.notes||[]).forEach(n=>{if(!ids.has(n.id)){S.notes.push({...n,atts:(n.atts||[]).map(dec)});a++;}});(j.reminders||[]).forEach(r=>{if(!rids.has(r.id)){S.rems.push(r);a++;}});const uids=new Set(S.ups.map(u=>u.id));(j.source_updates||[]).forEach(u=>{if(!uids.has(u.id)){S.ups.push(u);a++;}});await DB.set('ups',S.ups);drawUps();const tids=new Set(S.tasks.map(x=>x.id));(Array.isArray(j.tasks)?j.tasks:[]).filter(x=>x&&x.title&&!tids.has(String(x.id))).slice(0,3000).forEach(x=>{S.tasks.push({id:str(x.id,40)||uid(),key:str(x.key,120),title:str(x.title,200),desc:str(x.desc,20000),project:str(x.project,60),parent:x.parent?str(x.parent,40):null,order:+x.order||0,due:okDate(x.due)?x.due:'',done:!!x.done,created:+x.created||Date.now(),updated:+x.updated||Date.now(),src:str(x.src,10),chats:[]});a++;});await tkSave();drawTasks();if(j.profile&&!hasProf()){await saveProf(j.profile);a++;}
     await saveAll();drawNotes();drawRems();drawDue();toast(a+' item'+(a===1?'':'s')+' restored');}catch(err){alert(err.message);}};
-$('wipe').onclick=async()=>{if(!confirm('Erase everything Wadner Labs keeps on this phone: your profile, the loaded data file copy, notes, reminders, chats and AI keys? Save a backup first. This can\'t be undone.'))return;
-  await DB.clear();localStorage.removeItem(CK);localStorage.removeItem(AK);CONNS=null;LK.off();drawLock();S.lab=null;S.prof=null;S.notes=[];S.rems=[];S.chat=[];S.ups=[];S.chats=[];S.cur=null;drawUps();buildDocs();labState();drawConns();drawNotes();drawRems();drawDue();status();renderChat();toast('Erased');};
+$('wipe').onclick=async()=>{if(!confirm('Erase everything Wadner Labs keeps on this phone: your profile, the loaded data file copy, notes, reminders, tasks, chats and AI keys? Save a backup first. This can\'t be undone.'))return;
+  await DB.clear();localStorage.removeItem(CK);localStorage.removeItem(AK);CONNS=null;LK.off();drawLock();S.lab=null;S.prof=null;S.notes=[];S.rems=[];S.tasks=[];S.taskChat=null;tkBadge();drawTasks();S.chat=[];S.ups=[];S.chats=[];S.cur=null;drawUps();buildDocs();labState();drawConns();drawNotes();drawRems();drawDue();status();renderChat();toast('Erased');};
 
 function markApplied(){const done=new Set(((S.lab||{}).my_wadnet_notes||{}).applied_update_ids||[]);let n=0;S.ups.forEach(u=>{if(done.has(u.id)&&!u.applied){u.applied=true;n++;}});if(n){DB.set('ups',S.ups);toast(n+' source update'+(n>1?'s are':' is')+' now in your data file');}}
 function drawUps(){const box=$('ups');if(!box)return;box.innerHTML=S.ups.length?S.ups.map(u=>`<div class="item" data-id="${esc(u.id)}"><div class="h"><b>${esc(u.title)}</b><span class="meta">${u.applied?'In the lab':'Waiting'}</span></div><div class="meta">${esc(u.section)} · ${new Date(u.at).toLocaleDateString(LOC(),{month:'short',day:'numeric'})}</div><div class="body">${esc(u.text.length>300?u.text.slice(0,300)+'…':u.text)}</div>
@@ -543,17 +548,17 @@ function drawUps(){const box=$('ups');if(!box)return;box.innerHTML=S.ups.length?
 /* ---------- navigation ---------- */
 /* The app is Wadner Labs. A data file can name its home screen (Wadner Labs for its owner). */
 const appName=()=>String(((S.lab||{}).about_this_file||{}).app_title||'').trim().slice(0,40)||'Wadner Labs';
-const TITLES={chat:'Wadner Labs',notes:'Notes',rem:'Reminders',settings:'Settings'};
+const TITLES={chat:'Wadner Labs',tasks:'Tasks',notes:'Notes',rem:'Reminders',settings:'Settings'};
 function go(v){document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('.dock [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));
   document.body.classList.toggle('chat',v==='chat');$('gear').classList.toggle('on',v==='settings');$('title').textContent=v==='chat'?appName():TITLES[v];const db=document.querySelector('.dr-top b');if(db)db.textContent=appName();
-  if(v==='notes')drawNotes();if(v==='rem')drawRems();if(v==='settings'){labState();drawConns();drawUps();}if(v==='chat'){emptyChat();sync();atBottom();}else scrollTo(0,0);}
+  if(v==='notes')drawNotes();if(v==='rem')drawRems();if(v==='tasks')drawTasks();if(v==='settings'){labState();drawConns();drawUps();}if(v==='chat'){emptyChat();sync();atBottom();}else scrollTo(0,0);}
 $('gear').onclick=()=>go(document.querySelector('#v-settings').hidden?'settings':'chat');
 function curChat(){return S.chats.find(c=>c.id===S.cur);}
-function saveChat(){let c=curChat();if(!c){c={id:uid(),created:Date.now(),turns:S.chat};S.chats.unshift(c);S.cur=c.id;}
+function saveChat(){let c=curChat();if(!c){c={id:uid(),created:Date.now(),turns:S.chat};S.chats.unshift(c);S.cur=c.id;}if(S.taskChat)tkLinkChat(c);
   c.turns=S.chat;c.updated=Date.now();if(!c.title){const f=S.chat.find(x=>x.q||(x.atts||[]).length);c.title=f?(f.q||('Attachment: '+f.atts[0].name)).slice(0,80):'New chat';}
   S.chats=S.chats.filter(x=>x.turns&&x.turns.length);S.chats.sort((a,b)=>(b.updated||0)-(a.updated||0));DB.set('chats',S.chats);DB.set('cur',S.cur);drawDrawer();}
-function newChat(){S.cur=null;S.chat=[];DB.set('cur',null);renderChat();go('chat');closeDrawer();q.focus();}
-function openChat(id){const c=S.chats.find(x=>x.id===id);if(!c)return;S.cur=id;S.chat=c.turns;DB.set('cur',id);renderChat();go('chat');closeDrawer();}
+function newChat(){S.cur=null;S.chat=[];S.taskChat=null;DB.set('cur',null);renderChat();go('chat');closeDrawer();q.focus();}
+function openChat(id){const c=S.chats.find(x=>x.id===id);if(!c)return;S.cur=id;S.chat=c.turns;S.taskChat=c.task||null;DB.set('cur',id);renderChat();go('chat');closeDrawer();}
 let allChats=false,chatQ='';
 const rel=ts=>{const d=Math.floor((Date.now()-ts)/864e5);return d<=0?new Date(ts).toLocaleTimeString(LOC(),{hour:'numeric',minute:'2-digit'}):d===1?'Yesterday':d<7?new Date(ts).toLocaleDateString(LOC(),{weekday:'long'}):new Date(ts).toLocaleDateString(LOC(),{month:'short',day:'numeric'});};
 function drawDrawer(){const b=$('dr-body');if(!b)return;const now=new Date(),mo=now.getMonth(),yr=now.getFullYear();
@@ -589,7 +594,7 @@ function closeDrawer(){document.body.classList.remove('dr-open');$('menu').setAt
 function delChat(id){const i=S.chats.findIndex(c=>c.id===id);if(i<0)return;const gone=S.chats[i],wasCur=S.cur===id;
   S.chats.splice(i,1);DB.set('chats',S.chats);if(wasCur){S.cur=null;S.chat=[];DB.set('cur',null);renderChat();}drawDrawer();
   undoBar('Chat deleted',()=>{S.chats.splice(Math.min(i,S.chats.length),0,gone);DB.set('chats',S.chats);if(wasCur){S.cur=id;S.chat=gone.turns;DB.set('cur',id);renderChat();}drawDrawer();});}
-function delAllChats(){const n=S.chats.length;if(!n||!confirm('Delete all '+n+' chats? Notes and reminders are kept.'))return;const keep=S.chats.slice(),cur=S.cur;
+function delAllChats(){const n=S.chats.length;if(!n||!confirm('Delete all '+n+' chats? Notes, reminders and tasks are kept.'))return;const keep=S.chats.slice(),cur=S.cur;
   S.chats=[];S.cur=null;S.chat=[];DB.set('chats',[]);DB.set('cur',null);renderChat();allChats=false;drawDrawer();
   undoBar(n+' chats deleted',()=>{S.chats=keep;S.cur=cur;const c=keep.find(x=>x.id===cur);S.chat=c?c.turns:[];DB.set('chats',keep);DB.set('cur',cur);renderChat();drawDrawer();});}
 function undoBar(msg,undo){const b=$('actbar');$('actbar-t').textContent=msg;const btn=$('actbar-b');btn.textContent='Undo';b.hidden=false;
@@ -714,7 +719,7 @@ async function lockBio(first){try{await LK.bioAdd();toast('Face ID or Touch ID i
 
 /* ---------- Settings → Your data ---------- */
 function drawData(){const box=$('data-box');if(!box)return;const L=S.lab,P=hasProf()?S.prof:null;
-  const n=S.docs.filter(d=>!/^(My note|Reminder|Profile)$/.test(d.kind)).length,b=L&&L.about_this_file&&L.about_this_file.built,age=b?Math.round((Date.now()-new Date(b))/864e5):null;
+  const n=S.docs.filter(d=>!/^(My note|Reminder|Profile|Task|Sub-task)$/.test(d.kind)).length,b=L&&L.about_this_file&&L.about_this_file.built,age=b?Math.round((Date.now()-new Date(b))/864e5):null;
   box.innerHTML=`<div class="dsec"><div class="dh">${I('user','sm')}<b>Your profile</b><span class="meta">${P?'Updated '+new Date(P.updated).toLocaleDateString(LOC(),{month:'short',day:'numeric'}):'Not set up'}</span></div>
       <p class="small muted">${P?esc([P.name,P.goals[P.focus]&&'#1 focus: '+P.goals[P.focus].t].filter(Boolean).join(' · ')):'Answer a few short questions about your goals, projects and how Wadner Labs should push back.'}</p>
       <div class="row">${P?`<button class="btn" id="prof-edit">${I('edit','sm')}Review and edit</button><button class="btn ghost danger" id="prof-del">Delete profile</button>`:`<button class="btn pri" id="prof-edit">${I('spark','sm')}Set up with a few questions</button>`}</div></div>
@@ -733,15 +738,15 @@ function labState(){drawData();}
   try{if(LK.upgradeWith){const code=LK.upgradeWith;delete LK.upgradeWith;await LK.set(code);await reseal(false);toast('Your data is now encrypted');}}
   catch(e){toast('Could not encrypt your data. Try turning the app lock off and on.');}
   await loadConns();
-  try{S.lab=await DB.get('lab')||null;S.prof=(await DB.get('prof'))?cleanProf(await DB.get('prof')):null;S.notes=await DB.get('notes')||[];S.rems=await DB.get('rems')||[];S.ups=await DB.get('ups')||[];S.chats=await DB.get('chats')||[];S.cur=await DB.get('cur')||null;
+  try{S.lab=await DB.get('lab')||null;S.prof=(await DB.get('prof'))?cleanProf(await DB.get('prof')):null;S.notes=await DB.get('notes')||[];S.rems=await DB.get('rems')||[];S.tasks=await DB.get('tasks')||[];S.ups=await DB.get('ups')||[];S.chats=await DB.get('chats')||[];S.cur=await DB.get('cur')||null;
     const old=await DB.get('chat');if(old&&old.length&&!S.chats.length){S.chats=[{id:uid(),created:old[0].at||Date.now(),updated:Date.now(),title:(old.find(x=>x.q)||{}).q||'Earlier chat',turns:old}];S.cur=S.chats[0].id;DB.set('chats',S.chats);DB.set('chat',[]);}
     S.cur=null;S.chat=[];DB.set('cur',null);}/* every launch opens a fresh chat; earlier chats stay in the drawer */catch(e){toast('Storage is unavailable in this browser mode.');}
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-  buildDocs();status();drawDue();renderChat();sync();atBottom();
+  buildDocs();status();drawDue();tkBadge();renderChat();sync();atBottom();
   new ResizeObserver(sync).observe($('composer'));
   $('upd').onclick=()=>checkUpdate(true);
   const drawLang=()=>{const box=$('lang-opts');if(!box)return;box.innerHTML=Object.entries(LANGS).map(([k,v])=>`<label translate="no"><input type="radio" name="lang" value="${k}"${lang()===k?' checked':''}><span>${v}</span></label>`).join('');
-    box.querySelectorAll('input').forEach(i=>i.onchange=()=>{setLang(i.value);drawNotes();drawRems();drawDue();drawDrawer();drawData();drawUps();drawConns();drawLock();const v=['chat','notes','rem','settings'].find(x=>!$('v-'+x).hidden)||'chat';if(v==='chat'){thread.querySelector('.empty-chat')?.remove();emptyChat();}toast(word('Saved'));});};
+    box.querySelectorAll('input').forEach(i=>i.onchange=()=>{setLang(i.value);drawNotes();drawRems();drawTasks();drawDue();drawDrawer();drawData();drawUps();drawConns();drawLock();const v=['chat','tasks','notes','rem','settings'].find(x=>!$('v-'+x).hidden)||'chat';if(v==='chat'){thread.querySelector('.empty-chat')?.remove();emptyChat();}toast(word('Saved'));});};
   drawLang();drawLock();startLang();
   if('serviceWorker' in navigator&&location.protocol==='https:'){
     const had=!!navigator.serviceWorker.controller;
@@ -749,4 +754,4 @@ function labState(){drawData();}
     navigator.serviceWorker.register('sw.js').then(r=>{swReg=r;checkUpdate(false);}).catch(()=>{});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate(false);});}
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){S.away=Date.now();return;}
-    if(S.away&&Date.now()-S.away>30*60e3&&S.chat.length&&!q.value.trim()){S.cur=null;S.chat=[];DB.set('cur',null);renderChat();go('chat');}});})();
+    if(S.away&&Date.now()-S.away>30*60e3&&S.chat.length&&!q.value.trim()){S.cur=null;S.chat=[];S.taskChat=null;DB.set('cur',null);renderChat();go('chat');}});})();
