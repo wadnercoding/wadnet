@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.16.0';
+const VERSION='1.17.0';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=(m,ms=2200)=>{const t=$('toast');t.textContent=m;t.classList.add('in');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('in'),ms);};
@@ -18,6 +18,7 @@ const P={chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>
   send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   phone:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   pin:'<path d="M12 17v5M8 3h8l-1 6 3 3v2H6v-2l3-3z"/>',flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', up:'<path d="M12 19V5M5 12l7-7 7 7"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>',
   chevr:'<path d="M9 6l6 6-6 6"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
@@ -526,13 +527,13 @@ function calendar(r){const file=new File([ics(r)],(r.title.replace(/[^\w\- ]+/g,
 function groupOf(r){if(r.done)return 'Done';const d=new Date(r.date+'T00:00'),t0=new Date(today()+'T00:00'),diff=Math.round((d-t0)/864e5);
   if(dt(r)<new Date())return 'Overdue';if(diff===0)return 'Today';if(diff===1)return 'Tomorrow';if(diff<7)return 'This week';return 'Later';}
 function remItem(r){return `<div class="rem${r.done?' done':''}${!r.done&&dt(r)<new Date()?' late':''}" data-id="${esc(r.id)}"><button class="chk" data-done aria-label="${r.done?'Mark not done':'Mark done'}">${I('check','sm')}</button>
-    <button class="c" data-edit aria-label="Edit reminder"><b>${r.pri?`<span class="pri p${r.pri}">${'!'.repeat(r.pri)}</span> `:''}${esc(r.title)}</b><span class="when">${I('clock','sm')}${esc(fmtWhen(r.date,r.time))}</span>${r.note?`<div class="note">${esc(r.note)}</div>`:''}</button>
-    <div class="ra">${r.flag?`<span class="rflag f-${r.flag}" title="${word('Flagged')}">${I('flag','sm')}</span>`:''}${r.done?'':`<button data-cal aria-label="Add to Calendar" title="Add to Calendar">${I('cal','sm')}</button>`}<button class="danger" data-d aria-label="Delete">${I('trash','sm')}</button></div></div>`;}
+    <button class="c" data-edit aria-label="Edit reminder"><b>${r.pri?`<span class="pri p${r.pri}">${'!'.repeat(r.pri)}</span> `:''}${esc(r.title)}${r.flag?` <span class="rflag f-${r.flag}" title="${word('Flagged')}">${I('flag','sm')}</span>`:''}</b><span class="when">${I('clock','sm')}${esc(fmtWhen(r.date,r.time))}</span>${r.note?`<div class="note">${esc(r.note)}</div>`:''}</button>
+    <div class="ra"><button class="nask" data-ask aria-label="Ask AI about this reminder">${I('spark','sm')}${word('Ask')}</button>${r.done?'':`<button data-cal aria-label="Add to Calendar" title="Add to Calendar">${I('cal','sm')}</button>`}<button class="danger" data-d aria-label="Delete">${I('trash','sm')}</button></div></div>`;}
 function bindRems(box){box.querySelectorAll('.rem').forEach(el=>{const r=S.rems.find(x=>x.id===el.dataset.id);if(!r)return;
     el.querySelector('[data-done]').onclick=()=>{r.done=!r.done;if(r.done&&r.repeat==='weekly'&&!S.rems.some(x=>x!==r&&x.kind===r.kind&&!x.done)){const d=new Date(r.date+'T12:00');d.setDate(d.getDate()+7);const n=addRem({title:r.title,date:ymd(d),time:r.time,note:r.note});n.kind=r.kind;n.repeat='weekly';}saveAll();drawRems();drawDue();};
-    const c=el.querySelector('[data-cal]');if(c)c.onclick=()=>calendar(r);el.querySelector('[data-edit]').onclick=()=>editRem(r);
+    const c=el.querySelector('[data-cal]');if(c)c.onclick=()=>calendar(r);el.querySelector('[data-edit]').onclick=()=>editRem(r);el.querySelector('[data-ask]').onclick=()=>askRem(r);
     el.querySelector('[data-d]').onclick=()=>{if(confirm('Delete this reminder?')){S.rems=S.rems.filter(x=>x!==r);saveAll();drawRems();drawDue();}};});}
-const REMDEF='wadnet.remdef';let remView=localStorage.getItem(REMDEF)==='cal'?'cal':'list',calMonth=null,calDay=null;
+const REMDEF='wadnet.remview';let remView=localStorage.getItem(REMDEF)==='list'?'list':'cal',calMonth=null,calDay=null;
 let remF='',remQ='';
 function remMatch(r){if(remF==='flag'&&!r.flag)return false;if(remF==='high'&&r.pri!==3)return false;if(remQ&&!(r.title+' '+(r.note||'')).toLowerCase().includes(remQ))return false;return true;}
 function drawRems(){const order=['Overdue','Today','Tomorrow','This week','Later','Done'],G={};
@@ -566,6 +567,7 @@ $('rem-seg').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{remView=b.da
 function badge(){const n=S.rems.filter(r=>!r.done&&dt(r)<new Date(Date.now()+864e5)).length;$('menu-dot').hidden=!n;$('dock-dot').hidden=!n;const o=S.rems.filter(r=>!r.done).length,c=$('rem-count');if(c)c.textContent=o?o+' open'+(n?' · '+n+' due within a day':''):'Nothing open';}
 function drawDue(){const now=Date.now(),L=S.rems.filter(r=>!r.done&&dt(r)<now+864e5).sort((a,b)=>dt(a)-dt(b));badge();
   $('due').innerHTML=L.length?`<div class="banner">${I('bell','sm')}<div>${L.map(r=>`<b>${esc(r.title)}</b> · ${dt(r)<now?'overdue':esc(fmtTime(dt(r)))}`).join('<br>')}</div></div>`:'';}
+function askRem(r){go('chat');setMode(!!aiCfg().key);q.value=word('About my reminder')+' “'+r.title+'” ('+fmtWhen(r.date,r.time)+'): ';grow();q.focus();}
 let remEditing=null;
 function remFormOpen(r,d){remEditing=r?r.id:null;$('rem-form').reset();$('rf-h').textContent=word(r?'Edit reminder':'New reminder');
   $('r-title').value=r?r.title:'';$('r-date').value=r?r.date:(d||today());$('r-time').value=r?r.time:'09:00';$('r-note').value=r?r.note||'':'';
@@ -832,7 +834,7 @@ function labState(){drawData();}
   new ResizeObserver(sync).observe($('composer'));
   $('upd').onclick=()=>checkUpdate(true);
   const drawLang=()=>{const box=$('lang-opts');if(!box)return;box.innerHTML=Object.entries(LANGS).map(([k,v])=>`<label translate="no"><input type="radio" name="lang" value="${k}"${lang()===k?' checked':''}><span>${v}</span></label>`).join('');
-    box.querySelectorAll('input').forEach(i=>i.onchange=()=>{setLang(i.value);drawNotes();drawRems();drawTasks();drawDue();drawDrawer();drawData();drawUps();drawConns();drawLock();drawRemDef();const v=['chat','tasks','notes','rem','settings'].find(x=>!$('v-'+x).hidden)||'chat';if(v==='chat'){thread.querySelector('.empty-chat')?.remove();emptyChat();}toast(word('Saved'));});};
+    box.querySelectorAll('input').forEach(i=>i.onchange=()=>{setLang(i.value);drawNotes();drawRems();drawTasks();drawDue();drawDrawer();drawData();drawUps();drawConns();drawLock();drawRemDef();drawTheme();const v=['chat','tasks','notes','rem','settings'].find(x=>!$('v-'+x).hidden)||'chat';if(v==='chat'){thread.querySelector('.empty-chat')?.remove();emptyChat();}toast(word('Saved'));});};
   drawLang();drawLock();startLang();
   if('serviceWorker' in navigator&&location.protocol==='https:'){
     const had=!!navigator.serviceWorker.controller;
@@ -844,14 +846,17 @@ function labState(){drawData();}
 
 /* ---------- settings: full-width sections that open and close, a search box, and the Reminders default ---------- */
 function openSet(id){go('settings');const d=$(id);if(!d)return;d.open=true;setTimeout(()=>d.scrollIntoView({block:'start',behavior:'smooth'}),60);}
-function drawRemDef(){const box=$('remdef-opts');if(!box)return;const v=localStorage.getItem(REMDEF)==='cal'?'cal':'list';
-  box.innerHTML=[['list','List'],['cal','Calendar']].map(([k,l])=>`<label><input type="radio" name="remdef" value="${k}"${v===k?' checked':''}><span>${word(l)}</span></label>`).join('');
+function drawRemDef(){const box=$('remdef-opts');if(!box)return;const v=localStorage.getItem(REMDEF)==='list'?'list':'cal';
+  box.innerHTML=[['cal','Calendar'],['list','List']].map(([k,l])=>`<label><input type="radio" name="remdef" value="${k}"${v===k?' checked':''}><span>${word(l)}</span></label>`).join('');
   box.querySelectorAll('input').forEach(i=>i.onchange=()=>{localStorage.setItem(REMDEF,i.value);remView=i.value;drawRems();toast(word('Reminders will open in')+' '+word(i.value==='cal'?'Calendar':'List'));});}
 drawRemDef();
+function drawTheme(){const box=$('theme-opts');if(!box)return;const v=getTheme();
+  box.innerHTML=[['system','System'],['light','Light'],['dark','Dark']].map(([k,l])=>`<label><input type="radio" name="theme" value="${k}"${v===k?' checked':''}><span>${word(l)}</span></label>`).join('');
+  box.querySelectorAll('input').forEach(i=>i.onchange=()=>setTheme(i.value));}
+drawTheme();
 $('set-q').addEventListener('input',()=>{const q0=$('set-q').value.trim().toLowerCase();let any=false;
   document.querySelectorAll('#v-settings .acc').forEach(d=>{const hit=!q0||d.textContent.toLowerCase().includes(q0);d.hidden=!hit;any=any||hit;
     if(q0&&hit&&!d.open){d.open=true;d.dataset.auto='1';}if(!q0&&d.dataset.auto){d.open=false;delete d.dataset.auto;}});
-  document.querySelectorAll('#v-settings .accs').forEach(g=>g.hidden=![...g.querySelectorAll('.acc')].some(d=>!d.hidden));
-  $('soon-h').hidden=![...document.querySelectorAll('#v-settings [id^=soon-]')].some(d=>!d.hidden);$('set-none').hidden=any;});
+  document.querySelectorAll('#v-settings .sgroup').forEach(g=>g.hidden=![...g.querySelectorAll('.acc')].some(d=>!d.hidden));$('set-none').hidden=any;});
 document.querySelectorAll('#v-settings [data-plan]').forEach(b=>b.onclick=()=>{const t=S.tasks.find(x=>x.key===b.dataset.plan);go('tasks');
   if(t)tkSheet(t);else toast(word('Import the Wadner Labs app task file to see this plan.'),3500);});

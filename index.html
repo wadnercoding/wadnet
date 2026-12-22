@@ -8,6 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<script src="theme.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -21,7 +22,9 @@
 :root{--bg:#f6f4ef;--panel:#fff;--soft:#eeebe4;--line:#e2ddd3;--ink:#1d1d1b;--muted:#6f6b63;--brand:#1f4d42;--on-brand:#fff;--brand2:#e8a55f;--ok:#2d7a68;--warn:#b5651d;--bad:#b23b3b;--me:#1f4d42;--on-me:#fff;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;--serif:ui-serif,"New York",Georgia,serif;
   --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);--tabh:54px}
-@media (prefers-color-scheme:dark){:root{--bg:#141413;--panel:#1e1e1c;--soft:#2a2a27;--line:#34332f;--ink:#efede8;--muted:#a19d94;--brand:#9fd3c2;--on-brand:#10201b;--ok:#7cc4ad;--warn:#e8a55f;--bad:#f08b8b;--me:#2c5f52;--on-me:#fff}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141413;--panel:#1e1e1c;--soft:#2a2a27;--line:#34332f;--ink:#efede8;--muted:#a19d94;--brand:#9fd3c2;--on-brand:#10201b;--ok:#7cc4ad;--warn:#e8a55f;--bad:#f08b8b;--me:#2c5f52;--on-me:#fff;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#141413;--panel:#1e1e1c;--soft:#2a2a27;--line:#34332f;--ink:#efede8;--muted:#a19d94;--brand:#9fd3c2;--on-brand:#10201b;--ok:#7cc4ad;--warn:#e8a55f;--bad:#f08b8b;--me:#2c5f52;--on-me:#fff;color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font)}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -168,7 +171,7 @@ body:not(.chat) .composer{display:none}
 .rem.late .when{color:var(--bad)}
 .rem.done b{text-decoration:line-through;color:var(--muted)}
 .rem .note{font-size:13.5px;color:var(--muted);margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
-.rem .ra{display:flex;flex-direction:column;gap:4px}
+.rem .ra{display:grid;grid-template-columns:repeat(2,34px);gap:4px;align-content:start}.rem .ra .nask{grid-column:1/-1;justify-content:center}
 .rem .ra button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;color:var(--ink);padding:0}
 .rem .ra button.danger{color:var(--bad)}
 .tk{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:10px 10px 10px 12px;margin:7px 0;min-width:0}
@@ -214,7 +217,7 @@ body:not(.chat) .composer{display:none}
 .nask,.tk-ask{flex:none;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--bg);color:var(--brand);border-radius:999px;padding:6px 10px;font-size:13px;font-weight:600}
 .npage{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;opacity:0;transform:translateX(24px);transition:opacity .18s,transform .18s}
 .npage.in{opacity:1;transform:none}
-.npage[hidden],.accs[hidden],.acc[hidden],.acc-group[hidden]{display:none!important}
+.sgroup[hidden],.npage[hidden],.accs[hidden],.acc[hidden],.acc-group[hidden]{display:none!important}
 .np-top{display:flex;align-items:center;gap:8px;padding:calc(var(--st) + 8px) 12px 8px;border-bottom:1px solid var(--line)}
 .np-top .sp{flex:1}.np-top .iconbtn.danger{color:var(--bad)}
 .np-back{display:inline-flex;align-items:center;gap:2px;border:0;background:transparent;color:var(--brand);font:inherit;font-size:17px;font-weight:600;padding:6px 4px}
@@ -278,7 +281,8 @@ body.npage-on{overflow:hidden}
 .rem .c{border:0;background:transparent;padding:0;text-align:left;color:var(--ink);font:inherit;flex:1;min-width:0;cursor:pointer}
 .rf-h{display:block;font-size:16px;margin-bottom:2px}
 .pri{font-weight:800;color:var(--warn)}.pri.p3{color:var(--bad)}
-.rflag{display:grid;place-items:center;width:30px;height:24px}
+.rflag{display:inline-grid;vertical-align:-3px;width:18px}
+.rem .ra .nask{display:inline-flex;align-items:center;width:auto;height:30px;padding:0 9px;border-radius:999px;font-size:12.5px;gap:3px;white-space:nowrap}
 .f-red{--f:#e5484d}.f-orange{--f:#f08c00}.f-yellow{--f:#e3b400}.f-green{--f:#30a46c}.f-blue{--f:#3b82f6}.f-purple{--f:#8e4ec6}
 .rflag{color:var(--f)}
 .pri-seg label{cursor:pointer}.pri-seg input{position:absolute;opacity:0;pointer-events:none}.pri-seg span{display:block;padding:8px 12px;font-size:14px}.pri-seg input:checked+span{background:var(--brand);color:var(--on-brand)}
@@ -451,7 +455,15 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
   <section class="view" id="v-settings" hidden>
     <label class="search set-search"><span data-ic="search"></span><input id="set-q" type="search" placeholder="Search settings" aria-label="Search settings"></label>
     <p class="empty" id="set-none" hidden>No settings match.</p>
+    <div class="sgroup"><div class="acc-group">General</div>
     <div class="accs">
+    <details class="acc" id="themecard">
+      <summary><span class="acc-ic" data-ic="sun"></span><b>Appearance</b><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
+      <p class="small muted">Light, dark, or match your iPhone's setting.</p>
+      <div class="wz-seg" id="theme-opts" role="radiogroup" aria-label="Appearance"></div>
+      </div>
+    </details>
     <details class="acc" id="lang">
       <summary><span class="acc-ic" data-ic="globe"></span><b>Language</b><span class="acc-chev" data-ic="chevr"></span></summary>
       <div class="acc-body">
@@ -459,19 +471,9 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
       <p class="small muted">Wadner Labs' buttons, screens and messages switch to this language, and AI answers come in it too.</p>
       </div>
     </details>
-    <details class="acc" id="lockcard">
-      <summary><span class="acc-ic" data-ic="lock"></span><b>App lock</b><span class="acc-chev" data-ic="chevr"></span></summary>
-      <div class="acc-body">
-      <div id="lock-box"></div>
-      <p class="small muted">Asks for your passcode, or Face ID or Touch ID, when you open Wadner Labs. While it's on, everything Wadner Labs stores on this phone is encrypted, including your AI keys. If you forget your passcode, that data can't be recovered, so keep a backup. Backups are encrypted with a password you choose.</p>
-      </div>
-    </details>
-    <details class="acc" id="datacard">
-      <summary><span class="acc-ic" data-ic="user"></span><b>Your profile & data file</b><span class="acc-chev" data-ic="chevr"></span></summary>
-      <div class="acc-body">
-      <div id="data-box"></div>
-      </div>
-    </details>
+    </div></div>
+    <div class="sgroup"><div class="acc-group">AI</div>
+    <div class="accs">
     <details class="acc" id="aicard">
       <summary><span class="acc-ic" data-ic="spark"></span><b>AI services</b><span class="acc-chev" data-ic="chevr"></span></summary>
       <div class="acc-body">
@@ -483,18 +485,13 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
         <p>Photos, PDFs and video frames need a model that accepts images. Keys are saved only on this iPhone and sent only to their own service.</p></details>
       </div>
     </details>
-    <details class="acc" id="remcard">
-      <summary><span class="acc-ic" data-ic="bell"></span><b>Reminders</b><span class="acc-chev" data-ic="chevr"></span></summary>
+    </div></div>
+    <div class="sgroup"><div class="acc-group">Your data</div>
+    <div class="accs">
+    <details class="acc" id="datacard">
+      <summary><span class="acc-ic" data-ic="user"></span><b>Your profile & data file</b><span class="acc-chev" data-ic="chevr"></span></summary>
       <div class="acc-body">
-      <p class="small muted">Which view the Reminders tab opens in. You can still switch views there any time.</p>
-      <div class="wz-seg" id="remdef-opts" role="radiogroup" aria-label="Reminders opens in"></div>
-      </div>
-    </details>
-    <details class="acc" id="taskcard">
-      <summary><span class="acc-ic" data-ic="tasks"></span><b>Tasks</b><span class="acc-chev" data-ic="chevr"></span></summary>
-      <div class="acc-body">
-      <p class="small muted">A task file is a .json list (or a .md checklist) you or an AI can write, then import on the Tasks tab. Start from the template: it shows a project, tasks, sub-tasks and an optional due date.</p>
-      <div class="row"><button class="btn" id="tk-tpl2" type="button">Download task template</button><label class="btn">Import tasks<input type="file" id="tk-file2" accept=".json,.md,.txt,application/json,text/markdown,text/plain" hidden></label><button class="btn ghost" id="tk-exp2" type="button">Export tasks</button></div>
+      <div id="data-box"></div>
       </div>
     </details>
     <details class="acc" id="upscard">
@@ -502,6 +499,33 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
       <div class="acc-body">
       <p class="small muted">Things you saved from chat to add to or correct in your data file. Wadner Labs uses them now; add them to your file the next time you update it.</p>
       <div id="ups"></div>
+      </div>
+    </details>
+    </div></div>
+    <div class="sgroup"><div class="acc-group">Tasks &amp; reminders</div>
+    <div class="accs">
+    <details class="acc" id="taskcard">
+      <summary><span class="acc-ic" data-ic="tasks"></span><b>Tasks</b><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
+      <p class="small muted">A task file is a .json list (or a .md checklist) you or an AI can write, then import on the Tasks tab. Start from the template: it shows a project, tasks, sub-tasks and an optional due date.</p>
+      <div class="row"><button class="btn" id="tk-tpl2" type="button">Download task template</button><label class="btn">Import tasks<input type="file" id="tk-file2" accept=".json,.md,.txt,application/json,text/markdown,text/plain" hidden></label><button class="btn ghost" id="tk-exp2" type="button">Export tasks</button></div>
+      </div>
+    </details>
+    <details class="acc" id="remcard">
+      <summary><span class="acc-ic" data-ic="bell"></span><b>Reminders</b><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
+      <p class="small muted">Which view the Reminders tab opens in. You can still switch views there any time.</p>
+      <div class="wz-seg" id="remdef-opts" role="radiogroup" aria-label="Reminders opens in"></div>
+      </div>
+    </details>
+    </div></div>
+    <div class="sgroup"><div class="acc-group">Privacy & security</div>
+    <div class="accs">
+    <details class="acc" id="lockcard">
+      <summary><span class="acc-ic" data-ic="lock"></span><b>App lock</b><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
+      <div id="lock-box"></div>
+      <p class="small muted">Asks for your passcode, or Face ID or Touch ID, when you open Wadner Labs. While it's on, everything Wadner Labs stores on this phone is encrypted, including your AI keys. If you forget your passcode, that data can't be recovered, so keep a backup. Backups are encrypted with a password you choose.</p>
       </div>
     </details>
     <details class="acc" id="backcard">
@@ -512,14 +536,8 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
       <p class="small muted" id="exp-state"></p>
       </div>
     </details>
-    <details class="acc" id="installcard">
-      <summary><span class="acc-ic" data-ic="phone"></span><b>Install on your iPhone</b><span class="acc-chev" data-ic="chevr"></span></summary>
-      <div class="acc-body">
-      <p class="small">In Safari, tap <b>Share → Add to Home Screen</b>. Wadner Labs then opens from its own icon and works offline; AI answers need internet.</p>
-      </div>
-    </details>
-    </div>
-    <div class="acc-group" id="soon-h">Coming soon</div>
+    </div></div>
+    <div class="sgroup"><div class="acc-group">Coming soon</div>
     <div class="accs">
     <details class="acc" id="soon-mcp">
       <summary><span class="acc-ic" data-ic="plug"></span><b>MCP servers</b><span class="acc-sub"><span class="soon">Coming soon</span></span><span class="acc-chev" data-ic="chevr"></span></summary>
@@ -561,8 +579,15 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
       <div class="row"><button class="btn" type="button" disabled>Add a webhook</button><button class="btn ghost" type="button" data-plan="wl-out-hooks">See the plan in Tasks</button></div>
       </div>
     </details>
-    </div>
+    </div></div>
+    <div class="sgroup"><div class="acc-group">About</div>
     <div class="accs">
+    <details class="acc" id="installcard">
+      <summary><span class="acc-ic" data-ic="phone"></span><b>Install on your iPhone</b><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
+      <p class="small">In Safari, tap <b>Share → Add to Home Screen</b>. Wadner Labs then opens from its own icon and works offline; AI answers need internet.</p>
+      </div>
+    </details>
     <details class="acc" id="about">
       <summary><span class="acc-ic" data-ic="info"></span><b>About Wadner Labs</b><span class="acc-chev" data-ic="chevr"></span></summary>
       <div class="acc-body">
@@ -579,7 +604,7 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
       <button class="btn danger ghost" id="wipe">Erase all Wadner Labs data on this iPhone</button>
       </div>
     </details>
-    </div>
+    </div></div>
   </section>
 </main>
 

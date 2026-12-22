@@ -8,11 +8,11 @@ This repository holds only the app's code. It contains no personal data. You loa
 
 Notes are full-width rows grouped like iPhone Notes: Pinned, Today, Yesterday, Previous 7 Days, Previous 30 Days, then months and years. Swipe a row right to pin it, or left to show Delete (with Undo). Tap it to open the note full screen, and tap the back arrow to save and go back. Ask sits on each row and inside the note.
 
-Reminders show as a list or a month calendar, with a search bar. Tap a reminder to edit it, give it a priority (Low !, Medium !!, High !!!) or a colored flag, and filter by Flagged or High priority. Tap a day to see and add that day's reminders. Settings → Reminders sets which view opens first (List unless you change it).
+Reminders show as a list or a month calendar, with a search bar. Tap a reminder to edit it, give it a priority (Low !, Medium !!, High !!!) or a colored flag, and filter by Flagged or High priority. Tap a day to see and add that day's reminders. Settings → Reminders sets which view opens first (Calendar unless you change it). Every reminder has Ask.
 
 ## Settings
 
-Each section opens and closes, and the search box at the top finds any setting. "Coming soon" holds the next features: MCP servers, custom tools (webhooks and REST), your own database and memory, presets with structured output, and outbound webhooks.
+Settings are grouped: General (Appearance: System, Light or Dark; Language), AI, Your data, Tasks & reminders, Privacy & security, Coming soon and About. Each section opens and closes, and the search box at the top finds any setting. "Coming soon" holds the next features: MCP servers, custom tools (webhooks and REST), your own database and memory, presets with structured output, and outbound webhooks.
 
 ## Tasks
 
