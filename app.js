@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.15.0';
+const VERSION='1.16.0';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=(m,ms=2200)=>{const t=$('toast');t.textContent=m;t.classList.add('in');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('in'),ms);};
@@ -17,6 +17,7 @@ const P={chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>
   plug:'<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/>',link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   phone:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  pin:'<path d="M12 17v5M8 3h8l-1 6 3 3v2H6v-2l3-3z"/>',flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', up:'<path d="M12 19V5M5 12l7-7 7 7"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>',
   chevr:'<path d="M9 6l6 6-6 6"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
@@ -153,7 +154,7 @@ Answer from what you know about them in the context: be specific (their projects
 When they bring a new idea, project, tool, big feature or purchase, answer it, then add a path check in four lines or fewer: Path check (Do it now / Test it for 2 weeks / Merge into an existing project / Park it), Why (one sentence), Back to (the next step on the goal it would pull them from). Skip the path check for quick questions, paid work, family, health and rest.
 For money questions lay out options rather than one recommendation, and say you are not a financial advisor.
 If they ask you to save a note or set a reminder (or clearly wants one), add at the very end exactly one block like:
-<wadnet>{"notes":[{"title":"...","text":"...","tags":["..."]}],"reminders":[{"title":"...","date":"YYYY-MM-DD","time":"HH:MM","note":"..."}]}</wadnet>
+<wadnet>{"notes":[{"title":"...","text":"...","tags":["..."]}],"reminders":[{"title":"...","date":"YYYY-MM-DD","time":"HH:MM","note":"...","priority":"high (only if they said it matters)"}]}</wadnet>
 Use only the keys you need; work out real dates from today's date. Wadner Labs will ask them to confirm before saving.
 If they ask for tasks, a plan, a to-do list or next steps to track (or a task chat reaches clear next steps), put them in the same block as "tasks":[{"title":"...","desc":"what done looks like","project":"...","due":"YYYY-MM-DD","subtasks":[{"title":"...","desc":"..."}]}], in the order to do them, with sub-tasks for the steps; add a due date only when they gave one, and use their existing project names. When they say one of their open tasks (listed with [ids] in the context) is finished, add "done_tasks":["id"].
 Your job is to keep them on track toward their goals: answer what they asked, then connect it to their #1 focus when it matters, and when they report progress, name what moved and the next step.
@@ -353,7 +354,7 @@ function sheet(kind,text,from){closeSheet();const clean=plain(text);
     else if(kind==='rem'){const r=addRem({title:v.title,date:v.date,time:v.time,note:v.text===v.title?'':v.text});if(v.cal)calendar(r);toast('Reminder saved');}
     else{addUpdate({section:v.section,title:v.title,text:v.text,from:from||''});toast('Saved as a source update');}
     closeSheet();};}
-function closeSheet(){document.querySelectorAll('.sheet-wrap').forEach(s=>s.remove());}
+function closeSheet(){document.querySelectorAll('.sheet-wrap').forEach(s=>s.remove());if(document.querySelector('.tkpage')){document.querySelectorAll('.tkpage').forEach(s=>s.remove());if($('note-page').hidden)document.body.classList.remove('npage-on');}}
 function addUpdate(u){const x={id:uid(),section:u.section,title:u.title,text:u.text,from:u.from,at:Date.now(),applied:false};S.ups.unshift(x);DB.set('ups',S.ups);buildDocs();drawUps();return x;}
 /* selecting part of an answer shows a bar to save just that part; dragging it onto the bar works too */
 const selbar=document.createElement('div');selbar.className='selbar';selbar.hidden=true;
@@ -445,7 +446,7 @@ let editing=null,tagFilter='',formAtts=[],noteDirty=false;
 async function saveAll(){await DB.set('notes',S.notes);await DB.set('rems',S.rems);buildDocs();badge();drawDrawer();}
 function addNote(n){const now=Date.now();const x={id:uid(),title:n.title||'Untitled',text:n.text||'',tags:(n.tags||[]).map(t=>t.trim()).filter(Boolean),atts:n.atts||[],created:now,updated:now};S.notes.unshift(x);saveAll();drawNotes();return x;}
 function openNote(id){const n=id?S.notes.find(x=>x.id===id):null;if(id&&!n)return;editing=n?n.id:null;formAtts=n?(n.atts||[]).slice():[];noteDirty=false;
-  $('n-title').value=n?n.title:'';$('n-text').value=n?n.text:'';$('n-tags').value=n?(n.tags||[]).join(', '):'';drawFormAtts();$('n-del').hidden=!n;
+  $('n-title').value=n?n.title:'';$('n-text').value=n?n.text:'';$('n-tags').value=n?(n.tags||[]).join(', '):'';drawFormAtts();$('n-del').hidden=!n;$('n-pin').classList.toggle('on',!!(n&&n.pinned));
   const p=$('note-page');p.hidden=false;document.body.classList.add('npage-on');requestAnimationFrame(()=>p.classList.add('in'));$('n-body').scrollTop=0;if(!n)setTimeout(()=>$('n-title').focus(),60);}
 function noteSave(){const t=$('n-title').value.trim(),x=$('n-text').value,tg=$('n-tags').value.split(',').map(s=>s.trim()).filter(Boolean);
   if(!t&&!x.trim()&&!formAtts.length)return null;const title=(t||x.trim().split('\n')[0]||(formAtts[0]&&formAtts[0].name)||'Untitled').slice(0,160);
@@ -459,33 +460,48 @@ $('n-file').onchange=async e=>{const files=[...e.target.files];e.target.value=''
 ['n-title','n-text','n-tags'].forEach(id=>$(id).addEventListener('input',()=>noteDirty=true));
 $('note-back').onclick=closeNote;
 $('n-ask').onclick=()=>askNote(noteSave());
+$('n-pin').onclick=()=>{const n=noteSave();if(!n)return;n.pinned=!n.pinned;saveAll();$('n-pin').classList.toggle('on',!!n.pinned);toast(n.pinned?word('Pinned'):word('Unpinned'));};
 $('n-del').onclick=()=>{const id=editing;if(!id)return;closeNote();delNote(id);};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('note-page').hidden)closeNote();});
-/* swipe a row left to show Delete; a tap anywhere else closes it */
+/* swipe a row left to show Delete, right to show Pin; a tap anywhere else closes it */
 let swOpen=null;
-function swipeRow(row,face){let x0=0,y0=0,dx=0,mode='',base=0;const W=92;
-  const set=v=>face.style.transform=v?`translateX(${v}px)`:'';
-  face.addEventListener('pointerdown',e=>{if(e.button)return;x0=e.clientX;y0=e.clientY;dx=0;mode='';base=swOpen===row?-W:0;if(swOpen&&swOpen!==row){closeSwipe();}});
+function swipeRow(row,face,right){let x0=0,y0=0,dx=0,mode='',base=0;const W=92,PW=right?84:0;
+  const set=v=>{face.style.transform=v?`translateX(${v}px)`:'';row.classList.toggle('sw',!!v);row.classList.toggle('sw-r',v>0);};
+  face.addEventListener('pointerdown',e=>{if(e.button)return;x0=e.clientX;y0=e.clientY;dx=0;mode='';base=swOpen===row?(+face.dataset.off||0):0;if(swOpen&&swOpen!==row)closeSwipe();});
   face.addEventListener('pointermove',e=>{if(!x0&&!y0)return;const ddx=e.clientX-x0,ddy=e.clientY-y0;
     if(!mode){if(Math.abs(ddx)>8&&Math.abs(ddx)>Math.abs(ddy))mode='x';else if(Math.abs(ddy)>8)mode='y';}
-    if(mode==='x'){dx=ddx;face.classList.add('drag');try{face.setPointerCapture(e.pointerId);}catch(_){}set(Math.max(-W-30,Math.min(0,base+dx)));}});
-  const end=()=>{face.classList.remove('drag');if(mode==='x'){const v=base+dx;if(v<-W/2){set(-W);swOpen=row;}else{set(0);if(swOpen===row)swOpen=null;}face.dataset.swiped='1';setTimeout(()=>delete face.dataset.swiped,60);}x0=y0=0;mode='';};
+    if(mode==='x'){dx=ddx;face.classList.add('drag');try{face.setPointerCapture(e.pointerId);}catch(_){}set(Math.max(-W-30,Math.min(PW?PW+30:0,base+dx)));}});
+  const end=()=>{face.classList.remove('drag');if(mode==='x'){const v=base+dx;let to=0;if(v<-W/2)to=-W;else if(PW&&v>PW/2)to=PW;
+      set(to);face.dataset.off=to;if(to){swOpen=row;}else if(swOpen===row)swOpen=null;face.dataset.swiped='1';setTimeout(()=>delete face.dataset.swiped,60);}x0=y0=0;mode='';};
   face.addEventListener('pointerup',end);face.addEventListener('pointercancel',end);}
-function closeSwipe(){if(swOpen){const f=swOpen.querySelector('.nface');if(f)f.style.transform='';swOpen=null;}}
+function closeSwipe(){if(swOpen){const f=swOpen.querySelector('.nface');if(f){f.style.transform='';f.dataset.off=0;}const r=swOpen;setTimeout(()=>r.classList.remove('sw','sw-r'),230);swOpen=null;}}
 document.addEventListener('pointerdown',e=>{if(swOpen&&!swOpen.contains(e.target))closeSwipe();},true);
+/* iPhone-style groups: Pinned, Today, Yesterday, Previous 7 Days, Previous 30 Days, then months this year, then years */
+function noteGroup(ts){const d=new Date(ts),t0=new Date(today()+'T00:00'),day=864e5,diff=(t0-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/day;
+  if(diff<=0)return 'Today';if(diff<=1)return 'Yesterday';if(diff<=7)return 'Previous 7 Days';if(diff<=30)return 'Previous 30 Days';
+  if(d.getFullYear()===t0.getFullYear())return d.toLocaleDateString(LOC(),{month:'long'});return String(d.getFullYear());}
+function noteWhen(ts){const d=new Date(ts),t0=new Date(today()+'T00:00'),diff=(t0-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5;
+  if(diff<=0)return fmtTime(d);if(diff<=1)return word('Yesterday');if(diff<7)return d.toLocaleDateString(LOC(),{weekday:'long'});return d.toLocaleDateString(LOC(),{month:'numeric',day:'numeric',year:'2-digit'});}
+function pinNote(id){const n=S.notes.find(x=>x.id===id);if(!n)return;n.pinned=!n.pinned;saveAll();drawNotes();toast(n.pinned?word('Pinned'):word('Unpinned'));}
+const NPIN='wadnet.pinfold';
 function drawNotes(){const tags=[...new Set(S.notes.flatMap(n=>n.tags||[]))].sort(),nq=($('note-q').value||'').toLowerCase().trim();swOpen=null;
   $('note-tags').innerHTML=tags.length?['',...tags].map(t=>`<button class="chip${t===tagFilter?' on':''}" data-t="${esc(t)}">${t?esc(t):'All'}</button>`).join(''):'';
   $('note-tags').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{tagFilter=c.dataset.t;drawNotes();});
   const L=S.notes.filter(n=>(!tagFilter||(n.tags||[]).includes(tagFilter))&&(!nq||(n.title+' '+n.text+' '+(n.tags||[]).join(' ')).toLowerCase().includes(nq))).sort((a,b)=>b.updated-a.updated);
-  const day=ts=>{const d=new Date(ts),t0=new Date(today()+'T00:00');return d>=t0?fmtTime(d):d.toLocaleDateString(LOC(),{month:'short',day:'numeric',...(d.getFullYear()!==t0.getFullYear()?{year:'numeric'}:{})});};
-  $('notes').innerHTML=L.length?`<div class="nlist">${L.map(n=>{const prev=(n.text||'').split('\n').map(s=>s.trim()).find(Boolean)||((n.atts||[]).length?(n.atts.length+' '+word('attachments')):word('No additional text'));
-    return `<div class="nrow" data-id="${esc(n.id)}"><button class="ndel" data-d aria-label="Delete note">${I('trash','sm')}${word('Delete')}</button>
-      <div class="nface"><button class="nmain" data-o><b>${esc(n.title)}</b><span class="nsub"><span class="nd">${esc(day(n.updated))}</span>${esc(prev.slice(0,160))}</span>${n.tags&&n.tags.length?`<span class="ntags">${n.tags.map(esc).join(' · ')}</span>`:''}</button>
-      <button class="nask" data-a aria-label="Ask AI about this note">${I('spark','sm')}${word('Ask')}</button></div></div>`;}).join('')}</div>`
+  const row=n=>{const prev=(n.text||'').split('\n').map(s=>s.trim()).find(Boolean)||((n.atts||[]).length?(n.atts.length+' '+word('attachments')):word('No additional text'));
+    return `<div class="nrow" data-id="${esc(n.id)}"><button class="npin" data-p aria-label="${n.pinned?'Unpin note':'Pin note'}">${I('pin','sm')}${n.pinned?word('Unpin'):word('Pin')}</button><button class="ndel" data-d aria-label="Delete note">${I('trash','sm')}${word('Delete')}</button>
+      <div class="nface"><button class="nmain" data-o><b>${n.pinned?`<span class="pinmark">${I('pin','sm')}</span>`:''}${esc(n.title)}</b><span class="nsub"><span class="nd">${esc(noteWhen(n.updated))}</span>${esc(prev.slice(0,160))}</span>${n.tags&&n.tags.length?`<span class="ntags">${n.tags.map(esc).join(' · ')}</span>`:''}</button>
+      <button class="nask" data-a aria-label="Ask AI about this note">${I('spark','sm')}${word('Ask')}</button></div></div>`;};
+  const pins=L.filter(n=>n.pinned),rest=L.filter(n=>!n.pinned),G=[];rest.forEach(n=>{const g=noteGroup(n.updated);let x=G.find(y=>y.g===g);if(!x)G.push(x={g,L:[]});x.L.push(n);});
+  const fold=localStorage.getItem(NPIN)==='1';
+  $('notes').innerHTML=L.length?(pins.length?`<button class="ngh pinh" data-fold aria-expanded="${!fold}"><span>${word('Pinned')}</span>${I(fold?'chevr':'chevd','sm')}</button>${fold?'':`<div class="nlist">${pins.map(row).join('')}</div>`}`:'')
+    +G.map(x=>`<div class="ngh"><span>${esc(word(x.g))}</span></div><div class="nlist">${x.L.map(row).join('')}</div>`).join('')
     :`<p class="empty">${S.notes.length?'No notes match.':'No notes yet. Tap New, or type “note: …” in Chat.'}</p>`;
-  $('notes').querySelectorAll('.nrow').forEach(el=>{const id=el.dataset.id,n=S.notes.find(x=>x.id===id),face=el.querySelector('.nface');swipeRow(el,face);
+  const fb=$('notes').querySelector('[data-fold]');if(fb)fb.onclick=()=>{localStorage.setItem(NPIN,fold?'0':'1');drawNotes();};
+  $('notes').querySelectorAll('.nrow').forEach(el=>{const id=el.dataset.id,n=S.notes.find(x=>x.id===id),face=el.querySelector('.nface');swipeRow(el,face,true);
     el.querySelector('[data-o]').onclick=()=>{if(face.dataset.swiped)return;if(swOpen){closeSwipe();return;}openNote(id);};
     el.querySelector('[data-a]').onclick=()=>{if(swOpen){closeSwipe();return;}askNote(n);};
+    el.querySelector('[data-p]').onclick=()=>{swOpen=null;pinNote(id);};
     el.querySelector('[data-d]').onclick=()=>{swOpen=null;delNote(id);};});}
 $('note-q').oninput=drawNotes;
 $('note-new').onclick=()=>openNote(null);
@@ -496,31 +512,42 @@ const fmtTime=d=>d.toLocaleTimeString(LOC(),{hour:'numeric',minute:'2-digit'});
 function fmtWhen(date,time){const d=new Date(date+'T'+(time||'09:00'));const t0=new Date(today()+'T00:00'),diff=Math.round((new Date(date+'T00:00')-t0)/864e5);
   const day=diff===0?word('Today'):diff===1?word('Tomorrow'):diff===-1?word('Yesterday'):d.toLocaleDateString(LOC(),{weekday:'short',month:'short',day:'numeric'});return day+', '+fmtTime(d);}
 const okDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')&&!isNaN(new Date(d+'T00:00')),okTime=s=>/^\d{2}:\d{2}$/.test(s||'');
-function addRem(r){const x={id:uid(),title:String(r.title||'Reminder').slice(0,200),date:okDate(r.date)?r.date:tomorrow(),time:okTime(r.time)?r.time:'09:00',note:r.note||'',done:false,created:Date.now()};S.rems.push(x);saveAll();drawRems();drawDue();return x;}
+const FLAGS=['red','orange','yellow','green','blue','purple'],PRI=['None','Low','Medium','High'];
+const remPri=v=>{const n=typeof v==='number'?v:PRI.findIndex(p=>p.toLowerCase()===String(v||'').toLowerCase());return n>0&&n<4?n:0;};
+function addRem(r){const x={id:uid(),title:String(r.title||'Reminder').slice(0,200),date:okDate(r.date)?r.date:tomorrow(),time:okTime(r.time)?r.time:'09:00',note:r.note||'',pri:remPri(r.pri??r.priority),flag:FLAGS.includes(r.flag)?r.flag:'',done:false,created:Date.now()};S.rems.push(x);saveAll();drawRems();drawDue();return x;}
 function ics(r){const p=n=>String(n).padStart(2,'0'),d=dt(r),e=new Date(d.getTime()+15*60000);
   const f=x=>x.getFullYear()+p(x.getMonth()+1)+p(x.getDate())+'T'+p(x.getHours())+p(x.getMinutes())+'00';
   const now=new Date(),st=now.getUTCFullYear()+p(now.getUTCMonth()+1)+p(now.getUTCDate())+'T'+p(now.getUTCHours())+p(now.getUTCMinutes())+p(now.getUTCSeconds())+'Z';
   const t=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
-  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Wadner Labs//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+r.id+'@wadnet','DTSTAMP:'+st,'DTSTART:'+f(d),'DTEND:'+f(e),...(r.repeat==='weekly'?['RRULE:FREQ=WEEKLY']:[]),'SUMMARY:'+t(r.title),
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Wadner Labs//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+r.id+'@wadnet','DTSTAMP:'+st,'DTSTART:'+f(d),'DTEND:'+f(e),...(r.pri?['PRIORITY:'+[0,9,5,1][r.pri]]:[]),...(r.repeat==='weekly'?['RRULE:FREQ=WEEKLY']:[]),'SUMMARY:'+t(r.title),
     'DESCRIPTION:'+t((r.note?r.note+'\n':'')+'From Wadner Labs'),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+t(r.title),'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');}
 function calendar(r){const file=new File([ics(r)],(r.title.replace(/[^\w\- ]+/g,'').trim().slice(0,40)||'reminder')+'.ics',{type:'text/calendar'});
   const u=URL.createObjectURL(file);const a=document.createElement('a');a.href=u;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
 function groupOf(r){if(r.done)return 'Done';const d=new Date(r.date+'T00:00'),t0=new Date(today()+'T00:00'),diff=Math.round((d-t0)/864e5);
   if(dt(r)<new Date())return 'Overdue';if(diff===0)return 'Today';if(diff===1)return 'Tomorrow';if(diff<7)return 'This week';return 'Later';}
 function remItem(r){return `<div class="rem${r.done?' done':''}${!r.done&&dt(r)<new Date()?' late':''}" data-id="${esc(r.id)}"><button class="chk" data-done aria-label="${r.done?'Mark not done':'Mark done'}">${I('check','sm')}</button>
-    <div class="c"><b>${esc(r.title)}</b><span class="when">${I('clock','sm')}${esc(fmtWhen(r.date,r.time))}</span>${r.note?`<div class="note">${esc(r.note)}</div>`:''}</div>
-    <div class="ra">${r.done?'':`<button data-cal aria-label="Add to Calendar" title="Add to Calendar">${I('cal','sm')}</button>`}<button class="danger" data-d aria-label="Delete">${I('trash','sm')}</button></div></div>`;}
+    <button class="c" data-edit aria-label="Edit reminder"><b>${r.pri?`<span class="pri p${r.pri}">${'!'.repeat(r.pri)}</span> `:''}${esc(r.title)}</b><span class="when">${I('clock','sm')}${esc(fmtWhen(r.date,r.time))}</span>${r.note?`<div class="note">${esc(r.note)}</div>`:''}</button>
+    <div class="ra">${r.flag?`<span class="rflag f-${r.flag}" title="${word('Flagged')}">${I('flag','sm')}</span>`:''}${r.done?'':`<button data-cal aria-label="Add to Calendar" title="Add to Calendar">${I('cal','sm')}</button>`}<button class="danger" data-d aria-label="Delete">${I('trash','sm')}</button></div></div>`;}
 function bindRems(box){box.querySelectorAll('.rem').forEach(el=>{const r=S.rems.find(x=>x.id===el.dataset.id);if(!r)return;
     el.querySelector('[data-done]').onclick=()=>{r.done=!r.done;if(r.done&&r.repeat==='weekly'&&!S.rems.some(x=>x!==r&&x.kind===r.kind&&!x.done)){const d=new Date(r.date+'T12:00');d.setDate(d.getDate()+7);const n=addRem({title:r.title,date:ymd(d),time:r.time,note:r.note});n.kind=r.kind;n.repeat='weekly';}saveAll();drawRems();drawDue();};
-    const c=el.querySelector('[data-cal]');if(c)c.onclick=()=>calendar(r);
+    const c=el.querySelector('[data-cal]');if(c)c.onclick=()=>calendar(r);el.querySelector('[data-edit]').onclick=()=>editRem(r);
     el.querySelector('[data-d]').onclick=()=>{if(confirm('Delete this reminder?')){S.rems=S.rems.filter(x=>x!==r);saveAll();drawRems();drawDue();}};});}
 const REMDEF='wadnet.remdef';let remView=localStorage.getItem(REMDEF)==='cal'?'cal':'list',calMonth=null,calDay=null;
-function drawRems(){const order=['Overdue','Today','Tomorrow','This week','Later','Done'],G={};S.rems.slice().sort((a,b)=>dt(a)-dt(b)).forEach(r=>(G[groupOf(r)]=G[groupOf(r)]||[]).push(r));
+let remF='',remQ='';
+function remMatch(r){if(remF==='flag'&&!r.flag)return false;if(remF==='high'&&r.pri!==3)return false;if(remQ&&!(r.title+' '+(r.note||'')).toLowerCase().includes(remQ))return false;return true;}
+function drawRems(){const order=['Overdue','Today','Tomorrow','This week','Later','Done'],G={};
+  const nf=S.rems.filter(r=>r.flag&&!r.done).length,nh=S.rems.filter(r=>r.pri===3&&!r.done).length;
+  $('rem-chips').innerHTML=(nf||nh||remF)?[['','All'],['flag','Flagged',nf],['high','High priority',nh]].map(([k,l,n])=>`<button class="chip${remF===k?' on':''}" data-f="${k}">${word(l)}${n?` <span class="cnt">${n}</span>`:''}</button>`).join(''):'';
+  $('rem-chips').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{remF=b.dataset.f;drawRems();});
+  const flt=!!(remF||remQ),view=flt?'list':remView;
+  S.rems.filter(remMatch).sort((a,b)=>dt(a)-dt(b)).forEach(r=>(G[groupOf(r)]=G[groupOf(r)]||[]).push(r));
   $('rems').innerHTML=S.rems.length?order.filter(g=>G[g]).map(g=>g==='Done'?`<details class="fold"><summary>Done (${G[g].length})</summary>${G[g].reverse().map(remItem).join('')}</details>`:`<div class="day${g==='Overdue'?' late':''}">${g}</div>${G[g].map(remItem).join('')}`).join('')
     :'<p class="empty">No reminders. Tap New, or in Chat say “remind me to call the dentist Friday at 10”.</p>';
-  bindRems($('rems'));$('rems').hidden=remView!=='list';$('rem-cal').hidden=remView!=='cal';
+  if(S.rems.length&&flt&&!Object.keys(G).length)$('rems').innerHTML=`<p class="empty">${word('No reminders match.')}</p>`;
+  bindRems($('rems'));$('rems').hidden=view!=='list';$('rem-cal').hidden=view!=='cal';
   $('rem-seg').querySelectorAll('[data-v]').forEach(b=>{b.classList.toggle('on',b.dataset.v===remView);b.setAttribute('aria-checked',b.dataset.v===remView);});
-  if(remView==='cal')drawCal();}
+  if(view==='cal')drawCal();}
+$('rem-q').oninput=()=>{remQ=$('rem-q').value.trim().toLowerCase();drawRems();};
 function drawCal(){const box=$('rem-cal'),t0=today();if(!calDay)calDay=t0;if(!calMonth)calMonth=calDay.slice(0,7);
   const [Y,M]=calMonth.split('-').map(Number),first=new Date(Y,M-1,1),start=new Date(first);start.setDate(1-first.getDay());
   const by={};S.rems.forEach(r=>(by[r.date]=by[r.date]||[]).push(r));
@@ -539,11 +566,21 @@ $('rem-seg').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{remView=b.da
 function badge(){const n=S.rems.filter(r=>!r.done&&dt(r)<new Date(Date.now()+864e5)).length;$('menu-dot').hidden=!n;$('dock-dot').hidden=!n;const o=S.rems.filter(r=>!r.done).length,c=$('rem-count');if(c)c.textContent=o?o+' open'+(n?' · '+n+' due within a day':''):'Nothing open';}
 function drawDue(){const now=Date.now(),L=S.rems.filter(r=>!r.done&&dt(r)<now+864e5).sort((a,b)=>dt(a)-dt(b));badge();
   $('due').innerHTML=L.length?`<div class="banner">${I('bell','sm')}<div>${L.map(r=>`<b>${esc(r.title)}</b> · ${dt(r)<now?'overdue':esc(fmtTime(dt(r)))}`).join('<br>')}</div></div>`:'';}
-function newRem(d){$('rem-form').reset();$('r-date').value=d||today();$('r-time').value='09:00';$('r-cal').checked=true;$('rem-form').hidden=false;scrollTo(0,0);$('r-title').focus();}
+let remEditing=null;
+function remFormOpen(r,d){remEditing=r?r.id:null;$('rem-form').reset();$('rf-h').textContent=word(r?'Edit reminder':'New reminder');
+  $('r-title').value=r?r.title:'';$('r-date').value=r?r.date:(d||today());$('r-time').value=r?r.time:'09:00';$('r-note').value=r?r.note||'':'';
+  const pr=document.querySelector(`#rem-form [name=r-pri][value="${r?r.pri||0:0}"]`);if(pr)pr.checked=true;const fl=document.querySelector(`#rem-form [name=r-flag][value="${r?r.flag||'':''}"]`);if(fl)fl.checked=true;
+  $('r-cal').checked=!r;$('r-cal-l').hidden=false;$('rem-form').hidden=false;scrollTo(0,0);if(!r)$('r-title').focus();}
+function newRem(d){remFormOpen(null,d);}
+function editRem(r){remFormOpen(r);}
 $('rem-new').onclick=()=>newRem(remView==='cal'?calDay:null);
-$('rem-cancel').onclick=()=>{$('rem-form').hidden=true;};
-$('rem-form').onsubmit=e=>{e.preventDefault();const r=addRem({title:$('r-title').value.trim(),date:$('r-date').value,time:$('r-time').value,note:$('r-note').value});
-  $('rem-form').hidden=true;if($('r-cal').checked)calendar(r);toast('Reminder saved');};
+$('rem-cancel').onclick=()=>{$('rem-form').hidden=true;remEditing=null;};
+$('rem-form').onsubmit=e=>{e.preventDefault();const v={title:$('r-title').value.trim(),date:$('r-date').value,time:$('r-time').value,note:$('r-note').value,
+    pri:+(document.querySelector('#rem-form [name=r-pri]:checked')||{value:0}).value,flag:(document.querySelector('#rem-form [name=r-flag]:checked')||{value:''}).value};
+  let r=remEditing&&S.rems.find(x=>x.id===remEditing);
+  if(r){Object.assign(r,{title:v.title.slice(0,200)||r.title,date:okDate(v.date)?v.date:r.date,time:okTime(v.time)?v.time:r.time,note:v.note,pri:remPri(v.pri),flag:FLAGS.includes(v.flag)?v.flag:''});saveAll();drawRems();drawDue();}
+  else r=addRem(v);
+  $('rem-form').hidden=true;remEditing=null;if($('r-cal').checked)calendar(r);toast(word('Reminder saved'));};
 
 /* ---------- settings ---------- */
 function template(){return {about_this_file:{what:'Your Wadner Labs data file. Fill in what you want Wadner Labs to know; leave out anything private. Every section is optional except who_i_am.',built:new Date().toISOString().slice(0,10)},

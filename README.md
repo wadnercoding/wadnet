@@ -6,9 +6,9 @@ This repository holds only the app's code. It contains no personal data. You loa
 
 ## Notes and reminders
 
-Notes are full-width rows. Swipe a row left to show Delete (with Undo), tap it to open the note full screen like iPhone Notes, and tap the back arrow to save and go back. Ask sits on each row and inside the note.
+Notes are full-width rows grouped like iPhone Notes: Pinned, Today, Yesterday, Previous 7 Days, Previous 30 Days, then months and years. Swipe a row right to pin it, or left to show Delete (with Undo). Tap it to open the note full screen, and tap the back arrow to save and go back. Ask sits on each row and inside the note.
 
-Reminders show as a list or a month calendar. Tap a day to see and add that day's reminders. Settings → Reminders sets which view opens first (List unless you change it).
+Reminders show as a list or a month calendar, with a search bar. Tap a reminder to edit it, give it a priority (Low !, Medium !!, High !!!) or a colored flag, and filter by Flagged or High priority. Tap a day to see and add that day's reminders. Settings → Reminders sets which view opens first (List unless you change it).
 
 ## Settings
 
@@ -23,7 +23,7 @@ The Tasks tab keeps tasks and sub-tasks in your own order, with an optional due 
 - **The AI itself:** ask for a plan or a to-do list. The AI proposes tasks and you add them with one tap. It can also propose marking a task done.
 - **A file:** Import takes a `.json` task list or a `.md` checklist (`- [ ] Task`, indent for sub-tasks, `## Project` headings). A task with an `id` updates on the next import instead of duplicating.
 
-"Chat about it" opens a new chat that knows the task, its description and its sub-tasks. The chat is listed on the task.
+Tasks open on their own page; Ask on a task opens a new chat that knows the task, its description and its sub-tasks. The chat is listed on the task.
 
 Download a task template from the Tasks tab (the Template button at the top) or Settings → Tasks, where you can also import and export. Task file format:
 

@@ -258,6 +258,35 @@ body.npage-on{overflow:hidden}
 .acc-body{padding:0 14px 14px}
 .soon{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;background:var(--soft);color:var(--muted);border-radius:999px;padding:3px 8px}
 .acc-group{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:4px 4px 6px}
+.subbar{display:flex;align-items:center;gap:8px;margin:0 0 6px;min-height:20px}.subbar .toolnote{flex:1;min-width:0}
+#v-tasks .toolrow2 .btn,#v-rem .toolrow2 .btn{padding-left:6px;padding-right:6px}
+/* note groups and pins */
+.ngh{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:transparent;color:var(--ink);font:inherit;font-size:20px;font-weight:700;padding:14px 4px 2px;text-align:left}
+.pinh svg{color:var(--brand2)}
+.nrow:not(.sw) .ndel,.nrow:not(.sw) .npin,.nrow.sw-r .ndel,.nrow.sw:not(.sw-r) .npin{visibility:hidden}
+.npin{position:absolute;top:0;left:0;bottom:0;width:84px;border:0;background:var(--brand2);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600}
+.pinmark{color:var(--brand2);margin-right:4px;vertical-align:-2px}
+.np-top .iconbtn.on{background:var(--brand2);border-color:var(--brand2);color:#fff}
+/* task page */
+.tk-form{gap:4px}.tk-kind{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.tk-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px}.tk-grid .field{margin:6px 0;min-width:0}.tk-grid .field:only-child{grid-column:1/-1}
+.tk-form .field{display:block}.tk-li>svg:last-child{color:var(--muted);flex:none}
+.tk-addsub{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.tk-acts{display:grid;gap:8px;margin:16px 0 6px}.tk-acts.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.tk-acts.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tk-acts .btn{justify-content:center;min-width:0;padding-left:6px;padding-right:6px}
+/* reminders: edit, flags, priority */
+.rem .c{border:0;background:transparent;padding:0;text-align:left;color:var(--ink);font:inherit;flex:1;min-width:0;cursor:pointer}
+.rf-h{display:block;font-size:16px;margin-bottom:2px}
+.pri{font-weight:800;color:var(--warn)}.pri.p3{color:var(--bad)}
+.rflag{display:grid;place-items:center;width:30px;height:24px}
+.f-red{--f:#e5484d}.f-orange{--f:#f08c00}.f-yellow{--f:#e3b400}.f-green{--f:#30a46c}.f-blue{--f:#3b82f6}.f-purple{--f:#8e4ec6}
+.rflag{color:var(--f)}
+.pri-seg label{cursor:pointer}.pri-seg input{position:absolute;opacity:0;pointer-events:none}.pri-seg span{display:block;padding:8px 12px;font-size:14px}.pri-seg input:checked+span{background:var(--brand);color:var(--on-brand)}
+.flags{display:flex;gap:10px;flex-wrap:wrap;padding-top:2px}.flags label{cursor:pointer}.flags input{position:absolute;opacity:0;pointer-events:none}
+.flags i{display:block;width:30px;height:30px;border-radius:50%;background:var(--f);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
+.flags i.f-none{background:linear-gradient(135deg,transparent 46%,var(--muted) 47%,var(--muted) 53%,transparent 54%),var(--panel)}
+.flags input:checked+i{box-shadow:0 0 0 2px var(--ink)}
+.chip .cnt{opacity:.7;font-size:12px}
 .empty{color:var(--muted);text-align:center;padding:26px 10px}
 details.fold>summary{cursor:pointer;color:var(--brand);font-weight:600;font-size:14px;padding:8px 2px;list-style:none}
 details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
@@ -369,8 +398,9 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
 
   <!-- TASKS -->
   <section class="view" id="v-tasks" hidden>
-    <div class="toolrow"><span class="toolnote" id="tk-count"></span><button class="btn sm ghost" id="tk-sort" type="button">My order</button><button class="addbtn" id="tk-new" aria-label="New task" title="New task"></button></div>
+    <div class="toolrow"><label class="search"><span data-ic="search"></span><input id="tk-q" type="search" placeholder="Search tasks" aria-label="Search tasks"></label><button class="addbtn" id="tk-new" aria-label="New task" title="New task"></button></div>
     <div class="toolrow2"><label class="btn sm" title="Import a task file (.json or a .md checklist)"><span data-ic="upload"></span>Import<input type="file" id="tk-file" accept=".json,.md,.txt,application/json,text/markdown,text/plain" hidden></label><button class="btn sm" id="tk-tpl" type="button"><span data-ic="file"></span>Template</button><button class="btn sm" id="tk-exp" type="button"><span data-ic="save"></span>Export</button></div>
+    <div class="subbar"><span class="toolnote" id="tk-count"></span><button class="btn sm ghost" id="tk-sort" type="button">My order</button></div>
     <div class="chips" id="tk-chips"></div>
     <div id="tasks"></div>
   </section>
@@ -383,6 +413,7 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
   </section>
   <div class="npage" id="note-page" hidden role="dialog" aria-label="Note">
     <div class="np-top"><button class="np-back" id="note-back" type="button"><span data-ic="chevl"></span>Notes</button><span class="sp"></span>
+      <button class="iconbtn" id="n-pin" type="button" aria-label="Pin note" title="Pin"><span data-ic="pin"></span></button>
       <button class="iconbtn" id="n-ask" type="button" aria-label="Ask AI about this note" title="Ask AI"><span data-ic="spark"></span></button>
       <label class="iconbtn" aria-label="Attach a file" title="Attach"><span id="ic-clip"></span><input type="file" id="n-file" multiple hidden></label>
       <button class="iconbtn danger" id="n-del" type="button" aria-label="Delete note" title="Delete"><span data-ic="trash"></span></button></div>
@@ -396,12 +427,19 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
 
   <!-- REMINDERS -->
   <section class="view" id="v-rem" hidden>
-    <div class="toolrow"><span class="toolnote" id="rem-count"></span><div class="seg" id="rem-seg" role="radiogroup" aria-label="View"><button type="button" data-v="list" role="radio"><span data-ic="list"></span>List</button><button type="button" data-v="cal" role="radio"><span data-ic="cal"></span>Calendar</button></div><button class="addbtn" id="rem-new" aria-label="New reminder" title="New reminder"></button></div>
+    <div class="toolrow"><label class="search"><span data-ic="search"></span><input id="rem-q" type="search" placeholder="Search reminders" aria-label="Search reminders"></label><button class="addbtn" id="rem-new" aria-label="New reminder" title="New reminder"></button></div>
+    <div class="subbar"><span class="toolnote" id="rem-count"></span><div class="seg" id="rem-seg" role="radiogroup" aria-label="View"><button type="button" data-v="list" role="radio"><span data-ic="list"></span>List</button><button type="button" data-v="cal" role="radio"><span data-ic="cal"></span>Calendar</button></div></div>
+    <div class="chips" id="rem-chips"></div>
     <form class="card" id="rem-form" hidden>
+      <b class="rf-h" id="rf-h">New reminder</b>
       <label class="field"><span>Remind me to</span><input id="r-title" required maxlength="160"></label>
       <div class="dt2"><label class="field"><span>Date</span><input id="r-date" type="date" required></label><label class="field"><span>Time</span><input id="r-time" type="time" value="09:00" required></label></div>
       <label class="field"><span>Details (optional)</span><textarea id="r-note" style="min-height:70px"></textarea></label>
-      <label class="row small"><input type="checkbox" id="r-cal" checked> Add to Calendar with an alert</label>
+      <div class="field"><span>Priority</span><div class="seg pri-seg" role="radiogroup" aria-label="Priority">
+        <label><input type="radio" name="r-pri" value="0" checked><span>None</span></label><label><input type="radio" name="r-pri" value="1"><span>Low</span></label><label><input type="radio" name="r-pri" value="2"><span>Medium</span></label><label><input type="radio" name="r-pri" value="3"><span>High</span></label></div></div>
+      <div class="field"><span>Flag</span><div class="flags" role="radiogroup" aria-label="Flag color">
+        <label title="No flag"><input type="radio" name="r-flag" value="" checked><i class="f-none"></i></label><label title="Red"><input type="radio" name="r-flag" value="red"><i class="f-red"></i></label><label title="Orange"><input type="radio" name="r-flag" value="orange"><i class="f-orange"></i></label><label title="Yellow"><input type="radio" name="r-flag" value="yellow"><i class="f-yellow"></i></label><label title="Green"><input type="radio" name="r-flag" value="green"><i class="f-green"></i></label><label title="Blue"><input type="radio" name="r-flag" value="blue"><i class="f-blue"></i></label><label title="Purple"><input type="radio" name="r-flag" value="purple"><i class="f-purple"></i></label></div></div>
+      <label class="row small" id="r-cal-l"><input type="checkbox" id="r-cal" checked> Add to Calendar with an alert</label>
       <div class="row" style="margin-top:10px"><button class="btn pri" type="submit">Save</button><button class="btn ghost" type="button" id="rem-cancel">Cancel</button></div>
     </form>
     <div id="rems"></div>
