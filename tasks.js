@@ -61,7 +61,7 @@ function tkExport(){const strip=t=>({id:t.key||t.id,title:t.title,...(t.desc?{de
 function drawTasks(){const box=$('tasks');if(!box)return;const proj=localStorage.getItem(TKP)||'',sort=localStorage.getItem(TKS)||'order',P=tkProjects();
   const chips=$('tk-chips');chips.innerHTML=P.length?[['','All'],...P.map(p=>[p,p])].map(([k,v])=>`<button class="chip${proj===k?' on':''}" data-p="${esc(k)}">${esc(v)}</button>`).join(''):'';
   chips.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{localStorage.setItem(TKP,b.dataset.p);drawTasks();});
-  $('tk-sort').innerHTML=I(sort==='due'?'cal':'list','sm')+(sort==='due'?word('By due date'):word('My order'));const tq=($('tk-q').value||'').trim().toLowerCase();
+  $('tk-sort').innerHTML=I(sort==='due'?'cal':'list','sm')+(sort==='due'?word('By due date'):word('My order'));$('tk-sort').setAttribute('aria-label',word('Sort'));const tq=($('tk-q').value||'').trim().toLowerCase();
   const hit=x=>(x.title+' '+(x.desc||'')+' '+(x.project||'')).toLowerCase().includes(tq),kidHit=x=>!!tq&&tkKids(x.id).some(hit);
   const tops=tkTops().filter(t=>(!proj||t.project===proj)&&(!tq||hit(t)||kidHit(t))),open=tops.filter(t=>!t.done),done=tops.filter(t=>t.done);
   const n=tkTops().filter(t=>!t.done).length;$('tk-count').textContent=n?n+' '+word('open'):word('Nothing open');

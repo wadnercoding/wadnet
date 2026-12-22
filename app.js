@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.17.0';
+const VERSION='1.17.2';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=(m,ms=2200)=>{const t=$('toast');t.textContent=m;t.classList.add('in');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('in'),ms);};
@@ -443,7 +443,7 @@ $('composer').onsubmit=e=>{e.preventDefault();const v=q.value.trim(),atts=pendin
   if(aiOn())ask(v,atts);else showResults(v);};
 
 /* ---------- notes: full-width rows; swipe left for Delete; tap to open a full-screen note with a back arrow ---------- */
-let editing=null,tagFilter='',formAtts=[],noteDirty=false;
+let editing=null,formAtts=[],noteDirty=false;
 async function saveAll(){await DB.set('notes',S.notes);await DB.set('rems',S.rems);buildDocs();badge();drawDrawer();}
 function addNote(n){const now=Date.now();const x={id:uid(),title:n.title||'Untitled',text:n.text||'',tags:(n.tags||[]).map(t=>t.trim()).filter(Boolean),atts:n.atts||[],created:now,updated:now};S.notes.unshift(x);saveAll();drawNotes();return x;}
 function openNote(id){const n=id?S.notes.find(x=>x.id===id):null;if(id&&!n)return;editing=n?n.id:null;formAtts=n?(n.atts||[]).slice():[];noteDirty=false;
@@ -485,10 +485,8 @@ function noteWhen(ts){const d=new Date(ts),t0=new Date(today()+'T00:00'),diff=(t
   if(diff<=0)return fmtTime(d);if(diff<=1)return word('Yesterday');if(diff<7)return d.toLocaleDateString(LOC(),{weekday:'long'});return d.toLocaleDateString(LOC(),{month:'numeric',day:'numeric',year:'2-digit'});}
 function pinNote(id){const n=S.notes.find(x=>x.id===id);if(!n)return;n.pinned=!n.pinned;saveAll();drawNotes();toast(n.pinned?word('Pinned'):word('Unpinned'));}
 const NPIN='wadnet.pinfold';
-function drawNotes(){const tags=[...new Set(S.notes.flatMap(n=>n.tags||[]))].sort(),nq=($('note-q').value||'').toLowerCase().trim();swOpen=null;
-  $('note-tags').innerHTML=tags.length?['',...tags].map(t=>`<button class="chip${t===tagFilter?' on':''}" data-t="${esc(t)}">${t?esc(t):'All'}</button>`).join(''):'';
-  $('note-tags').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{tagFilter=c.dataset.t;drawNotes();});
-  const L=S.notes.filter(n=>(!tagFilter||(n.tags||[]).includes(tagFilter))&&(!nq||(n.title+' '+n.text+' '+(n.tags||[]).join(' ')).toLowerCase().includes(nq))).sort((a,b)=>b.updated-a.updated);
+function drawNotes(){const nq=($('note-q').value||'').toLowerCase().trim();swOpen=null;
+  const L=S.notes.filter(n=>(!nq||(n.title+' '+n.text+' '+(n.tags||[]).join(' ')).toLowerCase().includes(nq))).sort((a,b)=>b.updated-a.updated);
   const row=n=>{const prev=(n.text||'').split('\n').map(s=>s.trim()).find(Boolean)||((n.atts||[]).length?(n.atts.length+' '+word('attachments')):word('No additional text'));
     return `<div class="nrow" data-id="${esc(n.id)}"><button class="npin" data-p aria-label="${n.pinned?'Unpin note':'Pin note'}">${I('pin','sm')}${n.pinned?word('Unpin'):word('Pin')}</button><button class="ndel" data-d aria-label="Delete note">${I('trash','sm')}${word('Delete')}</button>
       <div class="nface"><button class="nmain" data-o><b>${n.pinned?`<span class="pinmark">${I('pin','sm')}</span>`:''}${esc(n.title)}</b><span class="nsub"><span class="nd">${esc(noteWhen(n.updated))}</span>${esc(prev.slice(0,160))}</span>${n.tags&&n.tags.length?`<span class="ntags">${n.tags.map(esc).join(' · ')}</span>`:''}</button>
@@ -823,6 +821,7 @@ function labState(){drawData();}
 
 (async()=>{$('ver').textContent=VERSION;
   await lkReady;
+  if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true})); // tasks.js must be loaded before startup draws anything
   try{if(LK.upgradeWith){const code=LK.upgradeWith;delete LK.upgradeWith;await LK.set(code);await reseal(false);toast('Your data is now encrypted');}}
   catch(e){toast('Could not encrypt your data. Try turning the app lock off and on.');}
   await loadConns();

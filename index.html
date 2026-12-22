@@ -28,6 +28,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font)}
 button,input,textarea,select{font:inherit;color:inherit}
+button,.btn{-webkit-appearance:none;appearance:none;margin:0;line-height:1.2;-webkit-user-select:none;user-select:none}
 button{cursor:pointer}
 a{color:var(--brand)}
 svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -291,6 +292,11 @@ body.npage-on{overflow:hidden}
 .flags i.f-none{background:linear-gradient(135deg,transparent 46%,var(--muted) 47%,var(--muted) 53%,transparent 54%),var(--panel)}
 .flags input:checked+i{box-shadow:0 0 0 2px var(--ink)}
 .chip .cnt{opacity:.7;font-size:12px}
+.toolrow .search{flex:1 1 0;min-width:0}.toolrow .search input{width:100%;min-width:0}
+.tbtn{flex:none;height:42px;padding:0 12px;border-radius:12px;gap:5px;font-size:14px;white-space:nowrap}
+#v-tasks .subbar .toolnote{flex:none}#v-tasks .subbar .chips{flex:1;min-width:0;margin:0;justify-content:flex-start}
+.toolrow2 .btn{height:36px;padding:0 8px;gap:6px;font-size:13.5px;line-height:1;white-space:nowrap;cursor:pointer}
+.toolrow2 .btn svg{width:16px;height:16px}
 .empty{color:var(--muted);text-align:center;padding:26px 10px}
 details.fold>summary{cursor:pointer;color:var(--brand);font-weight:600;font-size:14px;padding:8px 2px;list-style:none}
 details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
@@ -402,17 +408,15 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
 
   <!-- TASKS -->
   <section class="view" id="v-tasks" hidden>
-    <div class="toolrow"><label class="search"><span data-ic="search"></span><input id="tk-q" type="search" placeholder="Search tasks" aria-label="Search tasks"></label><button class="addbtn" id="tk-new" aria-label="New task" title="New task"></button></div>
-    <div class="toolrow2"><label class="btn sm" title="Import a task file (.json or a .md checklist)"><span data-ic="upload"></span>Import<input type="file" id="tk-file" accept=".json,.md,.txt,application/json,text/markdown,text/plain" hidden></label><button class="btn sm" id="tk-tpl" type="button"><span data-ic="file"></span>Template</button><button class="btn sm" id="tk-exp" type="button"><span data-ic="save"></span>Export</button></div>
-    <div class="subbar"><span class="toolnote" id="tk-count"></span><button class="btn sm ghost" id="tk-sort" type="button">My order</button></div>
-    <div class="chips" id="tk-chips"></div>
+    <div class="toolrow"><label class="search"><span data-ic="search"></span><input id="tk-q" type="search" placeholder="Search tasks" aria-label="Search tasks"></label><button class="btn tbtn" id="tk-sort" type="button">My order</button><button class="addbtn" id="tk-new" aria-label="New task" title="New task"></button></div>
+    <div class="toolrow2"><button class="btn sm" id="tk-tpl" type="button"><span data-ic="file"></span>Template</button><label class="btn sm" title="Import a task file (.json or a .md checklist)"><span data-ic="upload"></span>Import<input type="file" id="tk-file" accept=".json,.md,.txt,application/json,text/markdown,text/plain" hidden></label><button class="btn sm" id="tk-exp" type="button"><span data-ic="save"></span>Export</button></div>
+    <div class="subbar"><span class="toolnote" id="tk-count"></span><div class="chips" id="tk-chips"></div></div>
     <div id="tasks"></div>
   </section>
 
   <!-- NOTES -->
   <section class="view" id="v-notes" hidden>
     <div class="toolrow"><label class="search"><span id="ic-search"></span><input id="note-q" type="search" placeholder="Search notes" aria-label="Search notes"></label><button class="addbtn" id="note-new" aria-label="New note" title="New note"></button></div>
-    <div class="chips" id="note-tags"></div>
     <div id="notes"></div>
   </section>
   <div class="npage" id="note-page" hidden role="dialog" aria-label="Note">
