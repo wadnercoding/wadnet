@@ -70,7 +70,7 @@ function drawTasks(){const box=$('tasks');if(!box)return;const proj=localStorage
       <button class="c" data-open><b>${esc(t.title)}</b><span class="meta">${t.due?`<span class="due">${I('cal','sm')}${esc(tkDue(t.due))}</span>`:''}${k.length?`<span>${kd}/${k.length} ${word('sub-tasks')}</span>`:''}${t.chats&&t.chats.length?`<span>${I('chat','sm')}${t.chats.length}</span>`:''}</span>${t.desc?`<span class="d">${esc((t.desc.split('\n').map(s=>s.trim()).find(Boolean)||'').slice(0,140))}</span>`:''}</button>
       <div class="ra">${sort==='order'&&!t.done?`<button data-up aria-label="Move up">${I('up','sm')}</button><button data-down aria-label="Move down">${I('down','sm')}</button>`:''}</div></div>
       ${k.length&&!sub?`<button class="tk-kids" data-kids aria-expanded="${isOpen}">${I(isOpen?'chevd':'chevr','sm')}${isOpen?word('Hide sub-tasks'):word('Show sub-tasks')}</button>${isOpen?`<div class="tk-subs">${k.map(x=>row(x,true)).join('')}</div>`:''}`:''}`;};
-  let h='';if(!tops.length)h=`<p class="empty">${word('No tasks yet. Tap + to add one, import a task file, or ask in Chat: “make me a task list for launching ChefInnit”.')}</p>`;
+  let h='';if(!tops.length)h=`<p class="empty">${word('No tasks yet. Tap + to add one, import a task file, or ask in Chat: “make me a task list for my next project”.')}</p>`;
   else{let last=null;ord(open).forEach(t=>{if(!proj&&sort==='order'&&t.project!==last){last=t.project;h+=`<div class="day">${esc(t.project||word('No project'))}</div>`;}h+=row(t,false);});
     if(!open.length)h+=`<p class="empty">${word('Everything here is done.')}</p>`;
     if(done.length)h+=`<details class="fold"${tkShowDone?' open':''}><summary>${word('Done')} (${done.length})</summary>${done.sort((a,b)=>b.updated-a.updated).map(t=>row(t,false)).join('')}</details>`;}
@@ -90,7 +90,7 @@ function tkSheet(o,opts={}){closeSheet();const t=o&&o.id?o:null,p=t?(t.parent&&t
     ${p?`<p class="small muted" style="margin:0 0 6px">${word('Part of')}: <b>${esc(p.title)}</b></p>`:''}
     <label class="field"><span>${word('Task')}</span><input name="title" required maxlength="200" value="${esc(d.title||'')}"></label>
     <label class="field"><span>${word('Description')}</span><textarea name="desc" style="min-height:110px" placeholder="${word('What done looks like, links, notes.')}">${esc(d.desc||'')}</textarea></label>
-    <div class="row" style="flex-wrap:nowrap">${p?'':`<label class="field" style="flex:1.2;min-width:0"><span>${word('Project')}</span><input name="project" maxlength="60" list="tk-projs" value="${esc(proj)}" placeholder="ChefInnit"></label><datalist id="tk-projs">${tkProjects().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`}
+    <div class="row" style="flex-wrap:nowrap">${p?'':`<label class="field" style="flex:1.2;min-width:0"><span>${word('Project')}</span><input name="project" maxlength="60" list="tk-projs" value="${esc(proj)}" placeholder="Project name"></label><datalist id="tk-projs">${tkProjects().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`}
       <label class="field" style="flex:1;min-width:0"><span>${word('Due (optional)')}</span><input name="due" type="date" value="${esc(d.due||'')}"></label></div>
     ${list.length?`<label class="row small"><input type="checkbox" name="mk" checked> ${word('Make the')} ${list.length} ${word('list items sub-tasks')}</label>`:''}
     ${opts.into?`<label class="row small"><input type="checkbox" name="into"> ${word('Add as sub-tasks of')} “${esc(opts.into.title)}”</label>`:''}
