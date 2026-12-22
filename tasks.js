@@ -64,7 +64,7 @@ function drawTasks(){const box=$('tasks');if(!box)return;const proj=localStorage
   $('tk-sort').innerHTML=I(sort==='due'?'cal':'list','sm')+(sort==='due'?word('By due date'):word('My order'));$('tk-sort').setAttribute('aria-label',word('Sort'));const tq=($('tk-q').value||'').trim().toLowerCase();
   const hit=x=>(x.title+' '+(x.desc||'')+' '+(x.project||'')).toLowerCase().includes(tq),kidHit=x=>!!tq&&tkKids(x.id).some(hit);
   const tops=tkTops().filter(t=>(!proj||t.project===proj)&&(!tq||hit(t)||kidHit(t))),open=tops.filter(t=>!t.done),done=tops.filter(t=>t.done);
-  const n=tkTops().filter(t=>!t.done).length;$('tk-count').textContent=n?n+' '+word('open'):word('Nothing open');
+  const n=open.length;$('tk-count').textContent=n?n+' '+word('open'):word('Nothing open');
   const ord=l=>sort==='due'?l.slice().sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||a.order-b.order):l.slice().sort((a,b)=>(!a.project)-(!b.project)||(a.project||'').localeCompare(b.project||'')||a.order-b.order);
   const row=(t,sub)=>{const k=tkKids(t.id),kd=k.filter(x=>x.done).length,isOpen=tkOpen.has(t.id)||kidHit(t);
     return `<div class="tk${sub?' sub':''}${t.done?' done':''}${tkLate(t)?' late':''}" data-id="${esc(t.id)}"><button class="chk" data-done aria-label="${t.done?'Mark not done':'Mark done'}">${I('check','sm')}</button>
