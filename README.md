@@ -14,7 +14,7 @@ Reminders show as a list or a month calendar, with a search bar. Tap a reminder 
 
 Settings are grouped: General (Appearance: System, Light or Dark; Language), AI, Your data, Tasks & reminders, Privacy & security, Coming soon and About. Each section opens and closes, and the search box at the top finds any setting. "Coming soon" holds the next features: MCP servers, custom tools (webhooks and REST), your own database and memory, presets with structured output, and outbound webhooks.
 
-Light mode is a white page with black type, orange actions, gray fills and pill buttons. Its shape rules sit under `[data-mode=light]` in `index.html`, so they never touch dark mode.
+Light mode is a white page with black type, green actions, gray fills and pill buttons. Its shape rules sit under `[data-mode=light]` in `index.html`, so they never touch dark mode.
 
 ## Tasks
 

@@ -19,7 +19,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <title>Wadner Labs</title>
 <style>
-:root{--bg:#fff;--panel:#fff;--soft:#f3f3f5;--line:#e6e6e8;--ink:#111;--muted:#6e6e73;--brand:#ff7a00;--on-brand:#fff;--brand-t:#c25700;--brand2:#ff7a00;--ok:#00a804;--warn:#c25700;--bad:#d92d20;--me:#111;--on-me:#fff;
+:root{--bg:#fff;--panel:#fff;--soft:#f3f3f5;--line:#e6e6e8;--ink:#111;--muted:#66666b;--brand:#1d7256;--on-brand:#fff;--brand-t:#1d7256;--brand2:#1d7256;--ok:#1d7256;--warn:#a84c00;--bad:#c8261a;--me:#111;--on-me:#fff;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;--serif:ui-serif,"New York",Georgia,serif;
   --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);--tabh:54px}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141413;--panel:#1e1e1c;--soft:#2a2a27;--line:#34332f;--ink:#efede8;--muted:#a19d94;--brand:#9fd3c2;--on-brand:#10201b;--brand-t:#9fd3c2;--brand2:#e8a55f;--ok:#7cc4ad;--warn:#e8a55f;--bad:#f08b8b;--me:#2c5f52;--on-me:#fff;color-scheme:dark}}
@@ -384,7 +384,7 @@ details.help summary{cursor:pointer;color:var(--brand-t);font-weight:600}
 @media (prefers-reduced-motion:reduce){.lock-in.shake{animation:none}}
 .lk-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0}
 .lk-row select{font:inherit;font-size:14.5px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);max-width:60%}
-/* light look: white page, black type, orange actions, gray fills, pill buttons. Dark mode does not use any of this. */
+/* light look: white page, black type, green actions (dark mode's green, deepened to pass contrast on white), gray fills, pill buttons. Dark mode does not use any of this. */
 [data-mode=light]{--serif:var(--font)}
 [data-mode=light] :is(.top h1,.dr-top b,h2,.wz-body h2,.ngh,.np-title){font-weight:800;letter-spacing:-.02em}
 [data-mode=light] .logo{background:var(--brand)}
@@ -410,6 +410,12 @@ details.help summary{cursor:pointer;color:var(--brand-t);font-weight:600}
 [data-mode=light] :is(.prop,.tprop){background:#fff}
 [data-mode=light] input:is([type=checkbox],[type=radio]){accent-color:var(--brand)}
 .msg .acts{flex-wrap:wrap;gap:2px}.msg .acts button{white-space:nowrap;flex:none;font-size:12.5px;gap:4px;padding:5px}.msg .acts svg{width:15px;height:15px}
+[data-mode=light] :is(.rem,.tk,.tk-li):not(.done) .chk{border-color:#85858a}
+[data-mode=light] .aitog .sw{background:#85858a}[data-mode=light] .aitog[aria-pressed=true] .sw{background:var(--brand)}
+[data-mode=light] .rflag{color:color-mix(in srgb,var(--f) 68%,#000)}
+[data-mode=light] .cal-d.out{opacity:1;color:#727277}
+[data-mode=light] .banner{background:color-mix(in srgb,var(--brand) 9%,#fff);border-color:color-mix(in srgb,var(--brand) 28%,#fff)}
+[data-mode=light] ::placeholder{color:var(--muted);opacity:1}
 </style>
 </head>
 <body class="chat">
