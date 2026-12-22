@@ -12,7 +12,7 @@ Reminders show as a list or a month calendar, with a search bar. Tap a reminder 
 
 ## Settings
 
-Settings are grouped: General (Appearance: System, Light or Dark; Language), AI, Your data, Tasks & reminders, Privacy & security, Coming soon and About. Each section opens and closes, and the search box at the top finds any setting. "Coming soon" holds the next features: MCP servers, custom tools (webhooks and REST), your own database and memory, presets with structured output, and outbound webhooks.
+Settings are grouped: General (Appearance: System, Light or Dark; Language), AI, Your data, Tasks & reminders, Privacy & security, Connections and About. Each section opens and closes, and the search box at the top finds any setting. Connections holds team jobs, outbound webhooks, MCP servers, custom tools, presets and your own memory store (see below).
 
 Light mode is a white page with black type, green actions, gray fills and pill buttons. Its shape rules sit under `[data-mode=light]` in `index.html`, so they never touch dark mode.
 
@@ -35,11 +35,34 @@ Download a task template from the Tasks tab (the Template button at the top) or 
            "subtasks":[{"id":"stable-id-1","title":"Step one"}]}]}
 ```
 
+## Team jobs
+
+Tasks → Team jobs shows a GitHub repo's paid jobs to everyone who connects the same repo (`jobs.js`). GitHub is the one shared record; there is no server.
+
+- A job is an issue with the job label (`job` unless changed). `Fee: $85`, `Time:`, `Level:` and `Area:` lines and a checklist of steps in the issue fill in the card. Without a token, only people who run the repo can add the label, so nobody else can post a job.
+- What happens to a job is written as comments: `/claim`, `/submit <pull request link>`, `/release`, and from the owner `/reopen` and `/paid 85 @name`. People can write them on github.com too.
+- `/paid` and `/reopen` count only from the repo's owner, and a hand-in counts only from the person who has the job.
+- A claim waits until the owner taps "Give to". Someone who already has write access to the repo gets the job right away.
+- The app records payments; it never sends money. The owner can export them as a CSV file.
+- Tokens: none is needed to see a public repo (GitHub allows 60 reads an hour); the buttons then copy the comment and open GitHub. The owner uses a fine-grained token for that repo only (Issues: read and write). GitHub accepts only classic tokens from people outside the repo.
+- `?jobs=owner/repo` on the app's address opens the setup with that repo filled in. In a repo where others have write access, they can edit an issue's fee, so check it before you pay.
+
+## Connections
+
+`connect.js`. Everything here is stored on the phone, encrypted with the rest when the app lock is on.
+
+- **MCP servers:** Streamable HTTP, with a token if needed. The server must be on https and allow the app's address (CORS). Every tool call shows what will be sent and asks first; you can let a server you trust run its read-only tools without asking.
+- **Custom tools:** a URL, method, headers and JSON body with `{inputs}`. The server part of the address is fixed, so a model can't send a call somewhere else.
+- **Presets:** instructions, a model and an optional JSON Schema. The answer is checked against the schema and corrected once if it doesn't match. A fast model can pull the data out before the main model answers.
+- **Memory store:** Supabase (pgvector) or Qdrant, with OpenAI, Gemini or compatible embeddings. The Supabase table is closed to everyone; three functions check a random password that only the phone has. Use the publishable key, never a secret key. Only the notes, tasks and chats you tick are sent.
+- **Outbound webhooks:** Slack, Discord or any https address that allows the app (CORS). JSON posts carry an `id` that stays the same on a retry and, with a signing secret, an `x-wadner-signature: sha256=…` HMAC of the body. They are sent only while the app is open.
+
 ## Security
 
 - No server and no third-party scripts. A strict Content Security Policy allows scripts only from this site and blocks frames, plugins and form posts.
 - Everything rendered from data, backups or AI answers is escaped; links in answers must be https; images must be Wadnet's own JPEG/PNG/WebP data.
 - Stored files are never opened as HTML or SVG (that would run inside the app); unknown types are downloaded instead.
 - Optional app lock (Settings → App lock) that also encrypts everything the app stores on the phone, AI keys included: a random AES-GCM 256 data key, stored only wrapped by a key from your passcode (PBKDF2-SHA-256, 310,000 rounds; the passcode itself is never stored) and, optionally, by a secret that Face ID or Touch ID releases through the phone's passkey (WebAuthn PRF). The app never sees a face or fingerprint. Wrong tries make you wait longer each time. A forgotten passcode means the data can't be decrypted. Saved backups are always encrypted with a password chosen when saving (PBKDF2-SHA-256, 600,000 rounds, AES-GCM 256); older unencrypted backups can still be restored.
+- Tool results, MCP answers, GitHub issues and memory matches are treated as data: escaped on screen, capped in size, and marked as information, not instructions, for the model.
 - Your AI key is stored only in this browser's storage on the device and sent only to the provider you choose.
 - Note: GitHub Pages serves all of one account's project sites from the same origin (`wadnercoding.github.io`). Don't publish another GitHub Pages site from this account that you don't fully trust, because it could read Wadnet's storage. A custom subdomain for Wadnet removes that risk.
