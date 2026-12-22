@@ -117,6 +117,10 @@ mark{background:color-mix(in srgb,var(--brand2) 40%,transparent);color:inherit;b
 .results{align-self:stretch}
 .empty-chat{text-align:center;color:var(--muted);padding:40px 16px 10px}
 .empty-chat .logo{width:52px;height:52px;border-radius:15px;font-size:24px;margin:0 auto 12px}
+.hub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+.hub-t{display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;min-height:76px;justify-content:center;border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:12px 4px;color:var(--ink);font-size:14.5px}
+.hub-t svg{color:var(--brand);width:24px;height:24px}.hub-t b{font-weight:600;font-size:13px;max-width:100%}.hub-t small{position:absolute;top:7px;right:10px;color:var(--muted);font-size:13px}.hub-t:active{background:var(--soft)}
+.hub-set{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
 .sugs{display:flex;flex-direction:column;gap:8px;margin-top:16px;align-items:stretch}
 .sug{border:1px solid var(--line);background:var(--panel);border-radius:13px;padding:10px 13px;text-align:left;font-size:14.5px;color:var(--ink)}
 .banner{display:flex;gap:10px;align-items:flex-start;border-radius:13px;padding:10px 12px;margin:0 0 12px;font-size:14px;background:color-mix(in srgb,var(--warn) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--warn) 30%,var(--line))}

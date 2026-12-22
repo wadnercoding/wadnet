@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.18.1';
+const VERSION='1.19.0';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=(m,ms=2200)=>{const t=$('toast');t.textContent=m;t.classList.add('in');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('in'),ms);};
@@ -277,9 +277,12 @@ function emptyChat(){if(S.chat.length||thread.querySelector('.msg,.results'))ret
       <button class="start-opt" data-start="file">${I('db')}<span><b>Load your data file</b><small>Already have a Wadner Labs .json file? Load it in Settings.</small></span>${I('chevr','sm')}</button></div>
     <p class="small muted">You can do both, and change or remove either later in Settings → Your data.</p></div>`);
     thread.querySelector('[data-start=wiz]').onclick=wizard;thread.querySelector('[data-start=file]').onclick=()=>openSet('datacard');return;}
-  const sugs=P?['Weekly check-in',F&&`What's my next step on “${F.t.slice(0,60)}”?`,'I have a new idea: is it worth my time?','Remind me to call the dentist Friday at 10'].filter(Boolean):['What should I focus on this week?','Remind me to call the dentist Friday at 10','What are my goals right now?','Save a note: ideas for the weekend'];
-  thread.insertAdjacentHTML('beforeend',`<div class="empty-chat"><div class="logo">W</div><b>${P&&P.name?'What can I help with, '+esc(P.name)+'?':'What can I help with?'}</b><p class="small">${K?(F?'Your #1 focus: '+esc(F.t)+'. Ask anything, or attach photos, videos or files with +.':'Ask about your projects, people, money or plans. Attach photos, videos or files with +.'):'Search works now. Add an AI key in Settings for answers.'}</p>
+  const sugs=P?['Weekly check-in',F&&`What's my next step on “${F.t.slice(0,60)}”?`,'I have a new idea: is it worth my time?'].filter(Boolean):['What should I focus on this week?','Remind me to call the dentist Friday at 10','Save a note: ideas for the weekend'];
+  thread.insertAdjacentHTML('beforeend',`<div class="empty-chat"><div class="logo">W</div><b>${P&&P.name?'What can I help with, '+esc(P.name)+'?':'What can I help with?'}</b><p class="small">${K?(F?'Your #1 focus: '+esc(F.t)+'. Ask anything, or attach photos, videos or files with +.':'Ask about your projects, tasks, notes or reminders. Attach photos, videos or files with +.'):'Search works now. Add an AI key in Settings for answers.'}</p>
+    <div class="hub" role="group" aria-label="Shortcuts">${[['tasks','tasks','Tasks',S.tasks.filter(t=>!t.done&&!t.parent).length],['notes','note','Notes',S.notes.length],['rem','bell','Reminders',S.rems.filter(r=>!r.done).length]].map(([v,ic,n,c])=>`<button class="hub-t" data-hub="${v}">${I(ic)}<b>${n}</b>${c?`<small>${c}</small>`:''}</button>`).join('')}</div>
+    <div class="hub-set"><button class="btn sm" data-hub="setup">${I('spark','sm')}${P?'Edit my profile':'Set up my profile'}</button><button class="btn sm" data-hub="settings">${I('gear','sm')}Settings</button></div>
     <div class="sugs">${sugs.map(s=>`<button class="sug">${esc(s)}</button>`).join('')}</div></div>`);
+  thread.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>b.dataset.hub==='setup'?wizard():go(b.dataset.hub));
   thread.querySelectorAll('.sug').forEach(b=>b.onclick=()=>{$('q').value=b.textContent;grow();$('q').focus();});}
 function meHTML(m){return `<div class="msg me">${(m.atts||[]).length?`<div class="atts">${m.atts.map((a,i)=>attHTML(a,i)).join('')}</div>`:''}${m.text?esc(m.text).replace(/\n/g,'<br>'):''}</div>`;}
 function bindAtts(el,atts){el.querySelectorAll('.att').forEach(x=>x.onclick=()=>viewAtt(atts[+x.dataset.i]));}
