@@ -15,7 +15,7 @@ The Tasks tab keeps tasks and sub-tasks in your own order, with an optional due 
 
 "Chat about it" opens a new chat that knows the task, its description and its sub-tasks. The chat is listed on the task.
 
-Task file format:
+Download a task template from the Tasks tab (bottom of the page) or Settings → Tasks, where you can also import and export. Task file format:
 
 ```json
 {"app":"wadner-labs-tasks","version":1,"project":"My project",

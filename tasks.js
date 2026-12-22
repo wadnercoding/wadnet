@@ -67,7 +67,7 @@ function drawTasks(){const box=$('tasks');if(!box)return;const proj=localStorage
   const ord=l=>sort==='due'?l.slice().sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||a.order-b.order):l.slice().sort((a,b)=>(!a.project)-(!b.project)||(a.project||'').localeCompare(b.project||'')||a.order-b.order);
   const row=(t,sub)=>{const k=tkKids(t.id),kd=k.filter(x=>x.done).length,isOpen=tkOpen.has(t.id);
     return `<div class="tk${sub?' sub':''}${t.done?' done':''}${tkLate(t)?' late':''}" data-id="${esc(t.id)}"><button class="chk" data-done aria-label="${t.done?'Mark not done':'Mark done'}">${I('check','sm')}</button>
-      <button class="c" data-open><b>${esc(t.title)}</b><span class="meta">${t.due?`<span class="due">${I('cal','sm')}${esc(tkDue(t.due))}</span>`:''}${k.length?`<span>${kd}/${k.length} ${word('sub-tasks')}</span>`:''}${t.chats&&t.chats.length?`<span>${I('chat','sm')}${t.chats.length}</span>`:''}</span>${t.desc?`<span class="d">${esc(firstLine(t.desc).slice(0,140))}</span>`:''}</button>
+      <button class="c" data-open><b>${esc(t.title)}</b><span class="meta">${t.due?`<span class="due">${I('cal','sm')}${esc(tkDue(t.due))}</span>`:''}${k.length?`<span>${kd}/${k.length} ${word('sub-tasks')}</span>`:''}${t.chats&&t.chats.length?`<span>${I('chat','sm')}${t.chats.length}</span>`:''}</span>${t.desc?`<span class="d">${esc((t.desc.split('\n').map(s=>s.trim()).find(Boolean)||'').slice(0,140))}</span>`:''}</button>
       <div class="ra">${sort==='order'&&!t.done?`<button data-up aria-label="Move up">${I('up','sm')}</button><button data-down aria-label="Move down">${I('down','sm')}</button>`:''}</div></div>
       ${k.length&&!sub?`<button class="tk-kids" data-kids aria-expanded="${isOpen}">${I(isOpen?'chevd':'chevr','sm')}${isOpen?word('Hide sub-tasks'):word('Show sub-tasks')}</button>${isOpen?`<div class="tk-subs">${k.map(x=>row(x,true)).join('')}</div>`:''}`:''}`;};
   let h='';if(!tops.length)h=`<p class="empty">${word('No tasks yet. Tap + to add one, import a task file, or ask in Chat: “make me a task list for launching ChefInnit”.')}</p>`;
@@ -153,3 +153,12 @@ $('tk-new').innerHTML=I('plus');$('tk-new').onclick=()=>tkSheet(null);
 $('tk-file').onchange=tkImport;
 $('tk-sort').onclick=()=>{localStorage.setItem(TKS,(localStorage.getItem(TKS)||'order')==='order'?'due':'order');drawTasks();};
 $('tk-exp').onclick=tkExport;
+
+/* a starting file for a task list: import it as is, or give it to an AI and ask it to fill in your own tasks */
+function tkTemplate(){const data={app:'wadner-labs-tasks',version:1,
+  how_to:'Fill in your own tasks, then import this file on the Tasks tab (Import). Tasks keep the order you write them in. "id" is optional: give each task a short unique id and importing an updated file changes those tasks instead of adding copies. "due" (YYYY-MM-DD) and "desc" are optional. Put "project" at the top for the whole file, or on any top-level task. A .md checklist works too: "## Project" headings, "- [ ] Task", indent two spaces for a sub-task, "- [x]" for done.',
+  project:'My project',
+  tasks:[{id:'example-1',title:'First task',desc:'What done looks like, links, notes.',due:'',subtasks:[{id:'example-1a',title:'First step'},{id:'example-1b',title:'Second step',desc:'Optional details.'}]},
+    {id:'example-2',title:'A task in another project',project:'Another project',due:'2027-01-15',subtasks:[]}]};
+  const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='wadner-labs-task-template.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
+$('tk-tpl').onclick=tkTemplate;$('tk-tpl2').onclick=tkTemplate;$('tk-exp2').onclick=tkExport;$('tk-file2').onchange=tkImport;

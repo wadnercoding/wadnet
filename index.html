@@ -312,7 +312,7 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
     <div class="toolrow"><span class="toolnote" id="tk-count"></span><button class="btn sm ghost" id="tk-sort" type="button">My order</button><label class="btn sm" title="Import a task file (.json or a .md checklist)">Import<input type="file" id="tk-file" accept=".json,.md,.txt,application/json,text/markdown,text/plain" hidden></label><button class="addbtn" id="tk-new" aria-label="New task" title="New task"></button></div>
     <div class="chips" id="tk-chips"></div>
     <div id="tasks"></div>
-    <p class="small muted">Import a task file from Files: a .json task list or a .md checklist (“- [ ] Task”, indent for sub-tasks, “## Project” headings). Ask in Chat to make tasks, or tap Task under an answer. <button class="linkbtn" id="tk-exp" type="button">Export tasks</button></p>
+    <p class="small muted">Import a task file from Files: a .json task list or a .md checklist (“- [ ] Task”, indent for sub-tasks, “## Project” headings). Ask in Chat to make tasks, or tap Task under an answer. <button class="linkbtn" id="tk-tpl" type="button">Download a task template</button> · <button class="linkbtn" id="tk-exp" type="button">Export tasks</button></p>
   </section>
 
   <!-- NOTES -->
@@ -360,6 +360,11 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
       <div id="data-box"></div>
     </div>
     <div class="card">
+      <h3 style="margin-top:0">Tasks</h3>
+      <p class="small muted">A task file is a .json list (or a .md checklist) you or an AI can write, then import on the Tasks tab. Start from the template: it shows a project, tasks, sub-tasks and an optional due date.</p>
+      <div class="row"><button class="btn" id="tk-tpl2" type="button">Download task template</button><label class="btn">Import tasks<input type="file" id="tk-file2" accept=".json,.md,.txt,application/json,text/markdown,text/plain" hidden></label><button class="btn ghost" id="tk-exp2" type="button">Export tasks</button></div>
+    </div>
+    <div class="card">
       <h3 style="margin-top:0">AI services</h3>
       <p class="small muted">Connect Claude, ChatGPT, Gemini, DeepSeek and others, each with its own key and models. Switch models from the chat bar while AI is on.</p>
       <div id="conns"></div>
@@ -375,7 +380,7 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
     </div>
     <div class="card">
       <h3 style="margin-top:0">Back up</h3>
-      <p class="small">Saves your notes, reminders, source updates, profile and attachments as <span class="kbd">wadnet-notes.json</span>, encrypted with a password you choose. Choose <b>Save to Files</b> and pick a folder, such as iCloud Drive. Without the password the backup can't be opened, so keep it somewhere safe.</p>
+      <p class="small">Saves your notes, reminders, tasks, source updates, profile and attachments as <span class="kbd">wadnet-notes.json</span>, encrypted with a password you choose. Choose <b>Save to Files</b> and pick a folder, such as iCloud Drive. Without the password the backup can't be opened, so keep it somewhere safe.</p>
       <div class="row"><button class="btn pri" id="exp">Save a backup</button><label class="btn">Restore a backup<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
       <p class="small muted" id="exp-state"></p>
     </div>
