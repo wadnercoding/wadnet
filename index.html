@@ -198,6 +198,66 @@ body:not(.chat) .composer{display:none}
 .tprop b{display:block;margin-top:4px}.tprop ul{margin:2px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted)}
 .linkbtn{border:0;background:transparent;color:var(--brand);padding:0;font:inherit;text-decoration:underline}
 .dock{padding-left:12px;padding-right:12px}
+.toolrow2{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}.toolrow2 .btn{flex:1;justify-content:center;min-width:0}
+.btn svg{flex:none}
+/* notes: full-width rows, swipe left to delete, tap to open */
+.nlist{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:8px 0}
+.nrow{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}.nrow:last-child{border-bottom:0}
+.ndel{position:absolute;top:0;right:0;bottom:0;width:92px;border:0;background:var(--bad);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600}
+.nface{position:relative;display:flex;align-items:center;gap:10px;background:var(--panel);padding:11px 12px 11px 14px;touch-action:pan-y;transition:transform .22s ease;will-change:transform}
+.nface.drag{transition:none}
+.nmain{flex:1;min-width:0;text-align:left;border:0;background:transparent;padding:0;color:var(--ink);font:inherit;cursor:pointer}
+.nmain b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
+.nsub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;color:var(--muted);margin-top:2px}
+.nsub .nd{color:var(--ink);opacity:.75;margin-right:6px}
+.ntags{display:block;font-size:12.5px;color:var(--brand);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nask,.tk-ask{flex:none;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--bg);color:var(--brand);border-radius:999px;padding:6px 10px;font-size:13px;font-weight:600}
+.npage{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;opacity:0;transform:translateX(24px);transition:opacity .18s,transform .18s}
+.npage.in{opacity:1;transform:none}
+.npage[hidden],.accs[hidden],.acc[hidden],.acc-group[hidden]{display:none!important}
+.np-top{display:flex;align-items:center;gap:8px;padding:calc(var(--st) + 8px) 12px 8px;border-bottom:1px solid var(--line)}
+.np-top .sp{flex:1}.np-top .iconbtn.danger{color:var(--bad)}
+.np-back{display:inline-flex;align-items:center;gap:2px;border:0;background:transparent;color:var(--brand);font:inherit;font-size:17px;font-weight:600;padding:6px 4px}
+.np-body{flex:1;overflow:auto;display:flex;flex-direction:column;padding:10px 16px calc(var(--sb) + 16px);max-width:760px;width:100%;margin:0 auto}
+.np-title{border:0;background:transparent;outline:none;font-size:24px;font-weight:700;color:var(--ink);padding:6px 0;width:100%}
+.np-tags{border:0;background:transparent;outline:none;font-size:14px;color:var(--brand);padding:2px 0 8px;width:100%;border-bottom:1px solid var(--line)}
+.np-text{flex:1;min-height:55vh;border:0;background:transparent;outline:none;resize:none;font:inherit;font-size:17px;line-height:1.5;color:var(--ink);padding:10px 0;width:100%}
+body.npage-on{overflow:hidden}
+/* reminders: list or calendar */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--panel)}
+.seg button{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--ink);padding:7px 10px;font:inherit;font-size:13.5px}
+.seg button.on{background:var(--brand);color:var(--on-brand)}
+#v-rem .toolrow .toolnote{flex:1;min-width:0}
+.dt2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px}.dt2 .field{margin:6px 0;min-width:0}
+.field input[type=date],.field input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;min-height:44px;text-align:left;box-sizing:border-box}
+.field input::-webkit-date-and-time-value{text-align:left;margin:0}
+.cal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;margin:8px 0}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.cal-h b{font-size:16px}
+.cal-h button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center;padding:0}
+.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.cal-w{font-size:11.5px;color:var(--muted);padding:4px 0;font-weight:600}
+.cal-d{border:0;background:transparent;color:var(--ink);border-radius:10px;padding:6px 0 4px;min-height:46px;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit;font-size:14.5px}
+.cal-d.out{color:var(--muted);opacity:.45}.cal-d.today span{background:var(--soft);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-weight:700}
+.cal-d.sel span{background:var(--brand);color:var(--on-brand);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-weight:700}
+.cal-d i{display:flex;gap:2px;height:6px}.cal-d i em{width:6px;height:6px;border-radius:50%;background:var(--brand)}.cal-d i em.late{background:var(--bad)}.cal-d i em.done{background:var(--line)}
+.cal-day{display:flex;align-items:center;justify-content:space-between;margin:12px 2px 4px}
+/* tasks: ask on the card face */
+.tk .ra{display:flex;flex-direction:column;align-items:stretch;gap:4px}.tk .ra .ud{display:flex;gap:4px}
+.tk .ra .tk-ask{width:auto;height:30px;display:inline-flex;justify-content:center;white-space:nowrap;padding:0 8px;font-size:12.5px;gap:3px;border-radius:999px;background:var(--bg);color:var(--brand)}
+.tk .ra{min-width:64px}
+/* settings: full-width accordions with search */
+.set-search{margin:4px 0 10px}
+.accs{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:0 0 14px}
+.acc{border-bottom:1px solid var(--line)}.acc:last-child{border-bottom:0}
+.acc>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:13px 14px;cursor:pointer;min-height:52px}
+.acc>summary::-webkit-details-marker{display:none}
+.acc>summary b{flex:1;min-width:0;font-weight:600}
+.acc-ic{color:var(--brand);display:grid;place-items:center}.acc-chev{color:var(--muted);transition:transform .18s;display:grid;place-items:center}
+.acc[open]>summary .acc-chev{transform:rotate(90deg)}
+.acc-sub{font-size:12.5px;color:var(--muted)}
+.acc-body{padding:0 14px 14px}
+.soon{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;background:var(--soft);color:var(--muted);border-radius:999px;padding:3px 8px}
+.acc-group{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:4px 4px 6px}
 .empty{color:var(--muted);text-align:center;padding:26px 10px}
 details.fold>summary{cursor:pointer;color:var(--brand);font-weight:600;font-size:14px;padding:8px 2px;list-style:none}
 details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
@@ -309,87 +369,165 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
 
   <!-- TASKS -->
   <section class="view" id="v-tasks" hidden>
-    <div class="toolrow"><span class="toolnote" id="tk-count"></span><button class="btn sm ghost" id="tk-sort" type="button">My order</button><label class="btn sm" title="Import a task file (.json or a .md checklist)">Import<input type="file" id="tk-file" accept=".json,.md,.txt,application/json,text/markdown,text/plain" hidden></label><button class="addbtn" id="tk-new" aria-label="New task" title="New task"></button></div>
+    <div class="toolrow"><span class="toolnote" id="tk-count"></span><button class="btn sm ghost" id="tk-sort" type="button">My order</button><button class="addbtn" id="tk-new" aria-label="New task" title="New task"></button></div>
+    <div class="toolrow2"><label class="btn sm" title="Import a task file (.json or a .md checklist)"><span data-ic="upload"></span>Import<input type="file" id="tk-file" accept=".json,.md,.txt,application/json,text/markdown,text/plain" hidden></label><button class="btn sm" id="tk-tpl" type="button"><span data-ic="file"></span>Template</button><button class="btn sm" id="tk-exp" type="button"><span data-ic="save"></span>Export</button></div>
     <div class="chips" id="tk-chips"></div>
     <div id="tasks"></div>
-    <p class="small muted">Import a task file from Files: a .json task list or a .md checklist (“- [ ] Task”, indent for sub-tasks, “## Project” headings). Ask in Chat to make tasks, or tap Task under an answer. <button class="linkbtn" id="tk-tpl" type="button">Download a task template</button> · <button class="linkbtn" id="tk-exp" type="button">Export tasks</button></p>
   </section>
 
   <!-- NOTES -->
   <section class="view" id="v-notes" hidden>
     <div class="toolrow"><label class="search"><span id="ic-search"></span><input id="note-q" type="search" placeholder="Search notes" aria-label="Search notes"></label><button class="addbtn" id="note-new" aria-label="New note" title="New note"></button></div>
-    <form class="card" id="note-form" hidden>
-      <label class="field"><span>Title</span><input id="n-title" required maxlength="160"></label>
-      <label class="field"><span>Note</span><textarea id="n-text" placeholder="Ideas, plans, things to remember."></textarea></label>
-      <label class="field"><span>Tags (comma separated)</span><input id="n-tags" placeholder="work, idea, home"></label>
-      <div class="atts" id="n-atts"></div>
-      <div class="row"><button class="btn pri" type="submit">Save</button><label class="btn" id="n-attach-l"><span id="ic-clip"></span>Attach<input type="file" id="n-file" multiple hidden></label><button class="btn ghost" type="button" id="note-cancel">Cancel</button></div>
-    </form>
     <div class="chips" id="note-tags"></div>
     <div id="notes"></div>
   </section>
+  <div class="npage" id="note-page" hidden role="dialog" aria-label="Note">
+    <div class="np-top"><button class="np-back" id="note-back" type="button"><span data-ic="chevl"></span>Notes</button><span class="sp"></span>
+      <button class="iconbtn" id="n-ask" type="button" aria-label="Ask AI about this note" title="Ask AI"><span data-ic="spark"></span></button>
+      <label class="iconbtn" aria-label="Attach a file" title="Attach"><span id="ic-clip"></span><input type="file" id="n-file" multiple hidden></label>
+      <button class="iconbtn danger" id="n-del" type="button" aria-label="Delete note" title="Delete"><span data-ic="trash"></span></button></div>
+    <div class="np-body" id="n-body">
+      <input id="n-title" class="np-title" maxlength="160" placeholder="Title" aria-label="Title">
+      <input id="n-tags" class="np-tags" placeholder="Tags: work, idea, home" aria-label="Tags (comma separated)">
+      <div class="atts" id="n-atts"></div>
+      <textarea id="n-text" class="np-text" placeholder="Ideas, plans, things to remember." aria-label="Note"></textarea>
+    </div>
+  </div>
 
   <!-- REMINDERS -->
   <section class="view" id="v-rem" hidden>
-    <div class="toolrow"><span class="toolnote" id="rem-count"></span><button class="addbtn" id="rem-new" aria-label="New reminder" title="New reminder"></button></div>
+    <div class="toolrow"><span class="toolnote" id="rem-count"></span><div class="seg" id="rem-seg" role="radiogroup" aria-label="View"><button type="button" data-v="list" role="radio"><span data-ic="list"></span>List</button><button type="button" data-v="cal" role="radio"><span data-ic="cal"></span>Calendar</button></div><button class="addbtn" id="rem-new" aria-label="New reminder" title="New reminder"></button></div>
     <form class="card" id="rem-form" hidden>
       <label class="field"><span>Remind me to</span><input id="r-title" required maxlength="160"></label>
-      <div class="row" style="flex-wrap:nowrap"><label class="field" style="flex:1.3;min-width:0"><span>Date</span><input id="r-date" type="date" required></label><label class="field" style="flex:1;min-width:0"><span>Time</span><input id="r-time" type="time" value="09:00" required></label></div>
+      <div class="dt2"><label class="field"><span>Date</span><input id="r-date" type="date" required></label><label class="field"><span>Time</span><input id="r-time" type="time" value="09:00" required></label></div>
       <label class="field"><span>Details (optional)</span><textarea id="r-note" style="min-height:70px"></textarea></label>
       <label class="row small"><input type="checkbox" id="r-cal" checked> Add to Calendar with an alert</label>
       <div class="row" style="margin-top:10px"><button class="btn pri" type="submit">Save</button><button class="btn ghost" type="button" id="rem-cancel">Cancel</button></div>
     </form>
     <div id="rems"></div>
+    <div id="rem-cal" hidden></div>
     <p class="small muted">Saving with “Add to Calendar” opens a calendar event with an alert at that time, so your iPhone notifies you even when Wadner Labs is closed.</p>
   </section>
 
   <!-- SETTINGS -->
   <section class="view" id="v-settings" hidden>
-    <div class="card" id="lang">
-      <h3 style="margin-top:0">Language</h3>
+    <label class="search set-search"><span data-ic="search"></span><input id="set-q" type="search" placeholder="Search settings" aria-label="Search settings"></label>
+    <p class="empty" id="set-none" hidden>No settings match.</p>
+    <div class="accs">
+    <details class="acc" id="lang">
+      <summary><span class="acc-ic" data-ic="globe"></span><b>Language</b><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
       <div class="wz-seg lang-seg" id="lang-opts" role="radiogroup" aria-label="Language"></div>
       <p class="small muted">Wadner Labs' buttons, screens and messages switch to this language, and AI answers come in it too.</p>
-    </div>
-    <div class="card" id="lockcard">
-      <h3 style="margin-top:0">App lock</h3>
+      </div>
+    </details>
+    <details class="acc" id="lockcard">
+      <summary><span class="acc-ic" data-ic="lock"></span><b>App lock</b><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
       <div id="lock-box"></div>
-      <p class="small muted">Asks for your passcode, or Face ID or Touch ID, when you open Wadner Labs. While it's on, everything Wadner Labs stores on this phone is encrypted, including your AI keys. If you forget your passcode, that data can't be recovered, so keep a backup. Backups you save are not encrypted.</p>
-    </div>
-    <div class="card">
-      <h3 style="margin-top:0">Your data</h3>
+      <p class="small muted">Asks for your passcode, or Face ID or Touch ID, when you open Wadner Labs. While it's on, everything Wadner Labs stores on this phone is encrypted, including your AI keys. If you forget your passcode, that data can't be recovered, so keep a backup. Backups are encrypted with a password you choose.</p>
+      </div>
+    </details>
+    <details class="acc" id="datacard">
+      <summary><span class="acc-ic" data-ic="user"></span><b>Your profile & data file</b><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
       <div id="data-box"></div>
-    </div>
-    <div class="card">
-      <h3 style="margin-top:0">Tasks</h3>
-      <p class="small muted">A task file is a .json list (or a .md checklist) you or an AI can write, then import on the Tasks tab. Start from the template: it shows a project, tasks, sub-tasks and an optional due date.</p>
-      <div class="row"><button class="btn" id="tk-tpl2" type="button">Download task template</button><label class="btn">Import tasks<input type="file" id="tk-file2" accept=".json,.md,.txt,application/json,text/markdown,text/plain" hidden></label><button class="btn ghost" id="tk-exp2" type="button">Export tasks</button></div>
-    </div>
-    <div class="card">
-      <h3 style="margin-top:0">AI services</h3>
+      </div>
+    </details>
+    <details class="acc" id="aicard">
+      <summary><span class="acc-ic" data-ic="spark"></span><b>AI services</b><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
       <p class="small muted">Connect Claude, ChatGPT, Gemini, DeepSeek and others, each with its own key and models. Switch models from the chat bar while AI is on.</p>
       <div id="conns"></div>
       <button class="btn pri" id="conn-add" style="margin-top:6px">Add an AI service</button>
       <details class="help small" style="margin-top:10px"><summary>Where do I get a key?</summary>
         <p>Anthropic: console.anthropic.com → API keys. OpenAI: platform.openai.com → API keys. Google: aistudio.google.com → Get API key. DeepSeek: platform.deepseek.com → API keys. Each provider bills API use separately from app subscriptions; image and especially video making cost more than chat.</p>
         <p>Photos, PDFs and video frames need a model that accepts images. Keys are saved only on this iPhone and sent only to their own service.</p></details>
-    </div>
-    <div class="card">
-      <h3 style="margin-top:0">Source updates</h3>
+      </div>
+    </details>
+    <details class="acc" id="remcard">
+      <summary><span class="acc-ic" data-ic="bell"></span><b>Reminders</b><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
+      <p class="small muted">Which view the Reminders tab opens in. You can still switch views there any time.</p>
+      <div class="wz-seg" id="remdef-opts" role="radiogroup" aria-label="Reminders opens in"></div>
+      </div>
+    </details>
+    <details class="acc" id="taskcard">
+      <summary><span class="acc-ic" data-ic="tasks"></span><b>Tasks</b><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
+      <p class="small muted">A task file is a .json list (or a .md checklist) you or an AI can write, then import on the Tasks tab. Start from the template: it shows a project, tasks, sub-tasks and an optional due date.</p>
+      <div class="row"><button class="btn" id="tk-tpl2" type="button">Download task template</button><label class="btn">Import tasks<input type="file" id="tk-file2" accept=".json,.md,.txt,application/json,text/markdown,text/plain" hidden></label><button class="btn ghost" id="tk-exp2" type="button">Export tasks</button></div>
+      </div>
+    </details>
+    <details class="acc" id="upscard">
+      <summary><span class="acc-ic" data-ic="edit"></span><b>Source updates</b><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
       <p class="small muted">Things you saved from chat to add to or correct in your data file. Wadner Labs uses them now; add them to your file the next time you update it.</p>
       <div id="ups"></div>
-    </div>
-    <div class="card">
-      <h3 style="margin-top:0">Back up</h3>
+      </div>
+    </details>
+    <details class="acc" id="backcard">
+      <summary><span class="acc-ic" data-ic="save"></span><b>Back up</b><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
       <p class="small">Saves your notes, reminders, tasks, source updates, profile and attachments as <span class="kbd">wadnet-notes.json</span>, encrypted with a password you choose. Choose <b>Save to Files</b> and pick a folder, such as iCloud Drive. Without the password the backup can't be opened, so keep it somewhere safe.</p>
       <div class="row"><button class="btn pri" id="exp">Save a backup</button><label class="btn">Restore a backup<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
       <p class="small muted" id="exp-state"></p>
-    </div>
-    <div class="card">
-      <h3 style="margin-top:0">Install on your iPhone</h3>
+      </div>
+    </details>
+    <details class="acc" id="installcard">
+      <summary><span class="acc-ic" data-ic="phone"></span><b>Install on your iPhone</b><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
       <p class="small">In Safari, tap <b>Share → Add to Home Screen</b>. Wadner Labs then opens from its own icon and works offline; AI answers need internet.</p>
+      </div>
+    </details>
     </div>
-    <div class="card" id="about">
-      <h3 style="margin-top:0">About Wadner Labs</h3>
+    <div class="acc-group" id="soon-h">Coming soon</div>
+    <div class="accs">
+    <details class="acc" id="soon-mcp">
+      <summary><span class="acc-ic" data-ic="plug"></span><b>MCP servers</b><span class="acc-sub"><span class="soon">Coming soon</span></span><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
+      <p class="small">Connect a remote MCP (Model Context Protocol) server by URL and token. The AI you chat with gets that server's tools, such as searching GitHub, reading a database or running a script, with no custom connector. Tools that change something ask you first.</p>
+      <label class="field"><span>Server URL</span><input disabled placeholder="Coming soon"></label><label class="field"><span>Token (kept encrypted on this phone)</span><input disabled placeholder="Coming soon"></label>
+      <div class="row"><button class="btn" type="button" disabled>Add an MCP server</button><button class="btn ghost" type="button" data-plan="wl-mcp">See the plan in Tasks</button></div>
+      </div>
+    </details>
+    <details class="acc" id="soon-rest">
+      <summary><span class="acc-ic" data-ic="link"></span><b>Custom tools (webhooks & REST)</b><span class="acc-sub"><span class="soon">Coming soon</span></span><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
+      <p class="small">Define your own tool: a URL, method, headers and a JSON body with {placeholders}. The AI can call it like any tool, for example a Supabase Edge Function or a smart-home device, without n8n in the middle.</p>
+      <label class="field"><span>Tool name</span><input disabled placeholder="Coming soon"></label><label class="field"><span>URL</span><input disabled placeholder="Coming soon"></label><label class="field"><span>Method</span><input disabled placeholder="Coming soon"></label>
+      <div class="row"><button class="btn" type="button" disabled>Add a tool</button><button class="btn ghost" type="button" data-plan="wl-rest-tools">See the plan in Tasks</button></div>
+      </div>
+    </details>
+    <details class="acc" id="soon-vdb">
+      <summary><span class="acc-ic" data-ic="db"></span><b>Your database & memory</b><span class="acc-sub"><span class="soon">Coming soon</span></span><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
+      <p class="small">Connect your own Supabase (pgvector) or Qdrant store for long-term memory. Notes, tasks and chats are stored there as embeddings and the closest matches come back into each answer.</p>
+      <label class="field"><span>Supabase or Qdrant URL</span><input disabled placeholder="Coming soon"></label><label class="field"><span>Key (kept encrypted on this phone)</span><input disabled placeholder="Coming soon"></label>
+      <div class="row"><button class="btn" type="button" disabled>Connect a store</button><button class="btn ghost" type="button" data-plan="wl-byo-db">See the plan in Tasks</button></div>
+      </div>
+    </details>
+    <details class="acc" id="soon-presets">
+      <summary><span class="acc-ic" data-ic="sliders"></span><b>Presets & structured output</b><span class="acc-sub"><span class="soon">Coming soon</span></span><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
+      <p class="small">Save reusable instructions, each with an optional strict JSON schema and its own model: a fast, cheap model to pull out structured data, a stronger one to reason over it.</p>
+      <label class="field"><span>Preset name</span><input disabled placeholder="Coming soon"></label><label class="field"><span>Instructions</span><input disabled placeholder="Coming soon"></label><label class="field"><span>JSON schema (optional)</span><input disabled placeholder="Coming soon"></label>
+      <div class="row"><button class="btn" type="button" disabled>Add a preset</button><button class="btn ghost" type="button" data-plan="wl-presets">See the plan in Tasks</button></div>
+      </div>
+    </details>
+    <details class="acc" id="soon-hooks">
+      <summary><span class="acc-ic" data-ic="send"></span><b>Outbound webhooks</b><span class="acc-sub"><span class="soon">Coming soon</span></span><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
+      <p class="small">Send a JSON payload when an AI answer finishes, a task is done or a button is tapped, to Slack, Discord, an email API or an n8n listener, without slowing the app down.</p>
+      <label class="field"><span>Webhook URL</span><input disabled placeholder="Coming soon"></label><label class="field"><span>Events</span><input disabled placeholder="Coming soon"></label>
+      <div class="row"><button class="btn" type="button" disabled>Add a webhook</button><button class="btn ghost" type="button" data-plan="wl-out-hooks">See the plan in Tasks</button></div>
+      </div>
+    </details>
+    </div>
+    <div class="accs">
+    <details class="acc" id="about">
+      <summary><span class="acc-ic" data-ic="info"></span><b>About Wadner Labs</b><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
       <p>Wadner Labs is your personal AI chat, notes, reminders and calendar app.</p>
       <ol class="small">
         <li>Load your data file above, or start from the template.</li>
@@ -401,6 +539,8 @@ details.help summary{cursor:pointer;color:var(--brand);font-weight:600}
       <button class="btn ghost" id="upd">Check for updates</button>
       <p class="small muted">Updates keep your chats, notes, reminders, data file and keys. You never need to delete Wadner Labs to update it.</p>
       <button class="btn danger ghost" id="wipe">Erase all Wadner Labs data on this iPhone</button>
+      </div>
+    </details>
     </div>
   </section>
 </main>

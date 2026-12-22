@@ -4,6 +4,16 @@ A personal assistant web app for your phone: search, notes, reminders and AI ans
 
 This repository holds only the app's code. It contains no personal data. You load your own data file on your phone, where it stays in the app's local storage. To start, answer the short setup questions on the first screen, or load a data file (Settings → Your data, where you can also download a template). Either can be edited or removed later; a data file can be disconnected without touching the file. AI requests go from the phone straight to the provider you choose, with your own key. There is no server.
 
+## Notes and reminders
+
+Notes are full-width rows. Swipe a row left to show Delete (with Undo), tap it to open the note full screen like iPhone Notes, and tap the back arrow to save and go back. Ask sits on each row and inside the note.
+
+Reminders show as a list or a month calendar. Tap a day to see and add that day's reminders. Settings → Reminders sets which view opens first (List unless you change it).
+
+## Settings
+
+Each section opens and closes, and the search box at the top finds any setting. "Coming soon" holds the next features: MCP servers, custom tools (webhooks and REST), your own database and memory, presets with structured output, and outbound webhooks.
+
 ## Tasks
 
 The Tasks tab keeps tasks and sub-tasks in your own order, with an optional due date and a project. Tasks come from four places:
@@ -15,7 +25,7 @@ The Tasks tab keeps tasks and sub-tasks in your own order, with an optional due 
 
 "Chat about it" opens a new chat that knows the task, its description and its sub-tasks. The chat is listed on the task.
 
-Download a task template from the Tasks tab (bottom of the page) or Settings → Tasks, where you can also import and export. Task file format:
+Download a task template from the Tasks tab (the Template button at the top) or Settings → Tasks, where you can also import and export. Task file format:
 
 ```json
 {"app":"wadner-labs-tasks","version":1,"project":"My project",
