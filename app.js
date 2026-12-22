@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.20.0';
+const VERSION='1.21.0';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=(m,ms=2200)=>{const t=$('toast');t.textContent=m;t.classList.add('in');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('in'),ms);};
@@ -877,6 +877,6 @@ function drawTheme(){const box=$('theme-opts');if(!box)return;const v=getTheme()
   box.querySelectorAll('input').forEach(i=>i.onchange=()=>setTheme(i.value));}
 drawTheme();
 $('set-q').addEventListener('input',()=>{const q0=$('set-q').value.trim().toLowerCase();let any=false;
-  document.querySelectorAll('#v-settings .acc').forEach(d=>{const hit=!q0||d.textContent.toLowerCase().includes(q0);d.hidden=!hit;any=any||hit;
-    if(q0&&hit&&!d.open){d.open=true;d.dataset.auto='1';}if(!q0&&d.dataset.auto){d.open=false;delete d.dataset.auto;}});
+  document.querySelectorAll('#v-settings .acc').forEach(d=>{const hit=!q0||(d.textContent+' '+(d.dataset.find||'')).toLowerCase().includes(q0);d.hidden=!hit;any=any||hit;
+    if(d.tagName==='DETAILS'&&q0&&hit&&!d.open){d.open=true;d.dataset.auto='1';}if(!q0&&d.dataset.auto){d.open=false;delete d.dataset.auto;}});
   document.querySelectorAll('#v-settings .sgroup').forEach(g=>g.hidden=![...g.querySelectorAll('.acc')].some(d=>!d.hidden));$('set-none').hidden=any;});

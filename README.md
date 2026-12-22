@@ -12,7 +12,7 @@ Reminders show as a list or a month calendar, with a search bar. Tap a reminder 
 
 ## Settings
 
-Settings are grouped: General (Appearance: System, Light or Dark; Language), AI, Your data, Tasks & reminders, Privacy & security, Connections and About. Each section opens and closes, and the search box at the top finds any setting. Connections holds team jobs, outbound webhooks, MCP servers, custom tools, presets and your own memory store (see below).
+Settings are grouped: General (Appearance: System, Light or Dark; Language), AI, Your data, Tasks & reminders, Privacy & security, Connections and About. Each section opens and closes, and the search box at the top finds any setting. Help, at the top of Settings, is a searchable page of short topics in all three languages; its text is in `help.js`. Connections holds team jobs, outbound webhooks, MCP servers, custom tools, presets and your own memory store (see below).
 
 Light mode is a white page with black type, green actions, gray fills and pill buttons. Its shape rules sit under `[data-mode=light]` in `index.html`, so they never touch dark mode.
 

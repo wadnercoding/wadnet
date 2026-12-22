@@ -265,6 +265,8 @@ body.npage-on{overflow:hidden}
 .tk .ra{min-width:64px}
 /* settings: full-width accordions with search */
 .set-search{margin:4px 0 10px}
+.acc-btn{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;color:var(--ink);text-align:left;font:inherit;padding:12px 14px;min-height:56px;cursor:pointer}.acc-btn .tx{flex:1;min-width:0}.acc-btn b{display:block;font-weight:600}.acc-btn small{display:block;color:var(--muted);font-size:13.5px;margin-top:1px}
+.hp-t{font-size:26px;margin:2px 0 10px}.hp-s{margin:0 0 16px}.hp-b li{margin:7px 0}.hp-b p{margin:8px 0}.hp-b ol,.hp-b ul{padding-left:22px;margin:6px 0}
 .accs{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:0 0 14px}
 .acc{border-bottom:1px solid var(--line)}.acc:last-child{border-bottom:0}
 .acc>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:13px 14px;cursor:pointer;min-height:52px}
@@ -509,6 +511,9 @@ details.help summary{cursor:pointer;color:var(--brand-t);font-weight:600}
   <section class="view" id="v-settings" hidden>
     <label class="search set-search"><span data-ic="search"></span><input id="set-q" type="search" placeholder="Search settings" aria-label="Search settings"></label>
     <p class="empty" id="set-none" hidden>No settings match.</p>
+    <div class="sgroup"><div class="accs">
+    <div class="acc" id="helprow"><button class="acc-btn" id="help-open" type="button"><span class="acc-ic" data-ic="ask"></span><span class="tx"><b>Help</b><small>How to use the app, paid jobs, connections and backups</small></span><span class="acc-chev" data-ic="chevr"></span></button></div>
+    </div></div>
     <div class="sgroup"><div class="acc-group">General</div>
     <div class="accs">
     <details class="acc" id="themecard">
@@ -598,6 +603,7 @@ details.help summary{cursor:pointer;color:var(--brand-t);font-weight:600}
       <div class="acc-body">
       <p class="small">Show a repo's paid jobs to your team. People claim a job, hand in a pull request, and you record the payment.</p>
       <div id="cx-jobs-box"></div>
+      <div class="row"><button class="btn ghost sm" type="button" data-help="jobs">How paid jobs work</button><button class="btn ghost sm" type="button" data-help="before">Before you invite anyone</button></div>
       </div>
     </details>
     <details class="acc" id="cx-hooks">
@@ -692,5 +698,6 @@ details.help summary{cursor:pointer;color:var(--brand-t);font-weight:600}
 <script src="tasks.js"></script>
 <script src="connect.js"></script>
 <script src="jobs.js"></script>
+<script src="help.js"></script>
 </body>
 </html>
