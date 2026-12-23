@@ -12,6 +12,10 @@ The switch in the header changes the whole app between two spaces: feed, notes, 
 
 `sw.js` keeps a full copy of the app, so it opens with no internet after the first visit. The saved copy is always used first and a new version is downloaded whole in the background, so files never mix versions. **Change `V` in `sw.js` with every release**, or phones keep the old copy. Without internet, a question for the AI searches the phone instead and stays in the box.
 
+## Logo and center button
+
+The logo is the `#wlMark` symbol at the top of `index.html`, traced from the logo artwork; the files in `icons/` are drawn from the same shape. The round button in the bottom bar (`center.js`) opens the chat and shows the AI's state from any page: idle, running, listening, completed, feedback, error, syncing or offline. In the chat it toggles voice typing, which uses the browser's own speech recognition and never sends a message by itself. Motion stops when the phone asks for reduced motion.
+
 ## Terms and privacy
 
 `legal.js` holds the Terms and Privacy Policy in all three languages. Update `LEGAL_DATE` when the text changes.

@@ -14,7 +14,7 @@ function setSpace(k){k=k==='team'?'team':'me';if(k===S.space)return true;
   if(asking){toast(word('Wait for the answer to finish, then switch.'));return false;}
   if(!$('note-page').hidden)closeNote();closeSheet();jobClosePage();helpClose();closeDrawer();swOpen=null;
   $('actbar').hidden=true;clearTimeout(undoBar.t); /* an Undo belongs to the space it happened in */
-  S.space=k;localStorage.setItem(SPK,k);hookSeen=null;hookTasks();buildDocs();spaceDraw();if(S.updated)updateReady();return true;}
+  cbSeen();S.space=k;localStorage.setItem(SPK,k);hookSeen=null;hookTasks();buildDocs();spaceDraw();if(S.updated)updateReady();return true;}
 function spaceDraw(){badge();tkBadge();drawChip();drawNotes();drawRems();drawDue();drawTasks();drawFeed();drawDrawer();renderChat();status();if(!$('v-tasks').hidden)jobFresh();sync();}
 $('space').querySelectorAll('[data-sp]').forEach(b=>{b.onclick=()=>setSpace(b.dataset.sp);
   b.onkeydown=e=>{if(/^Arrow/.test(e.key)){e.preventDefault();if(setSpace(inTeam()?'me':'team'))$('space').querySelector('.on').focus();}};});

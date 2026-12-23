@@ -21,7 +21,7 @@
 <style>
 :root{--bg:#fff;--panel:#fff;--soft:#f3f3f5;--line:#e6e6e8;--ink:#111;--muted:#66666b;--brand:#1d7256;--on-brand:#fff;--brand-t:#1d7256;--brand2:#1d7256;--ok:#1d7256;--warn:#a84c00;--bad:#c8261a;--me:#111;--on-me:#fff;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;--serif:ui-serif,"New York",Georgia,serif;
-  --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);--tabh:54px}
+  --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);--tabh:74px}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141413;--panel:#1e1e1c;--soft:#2a2a27;--line:#34332f;--ink:#efede8;--muted:#a19d94;--brand:#9fd3c2;--on-brand:#10201b;--brand-t:#9fd3c2;--brand2:#e8a55f;--ok:#7cc4ad;--warn:#e8a55f;--bad:#f08b8b;--me:#2c5f52;--on-me:#fff;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#141413;--panel:#1e1e1c;--soft:#2a2a27;--line:#34332f;--ink:#efede8;--muted:#a19d94;--brand:#9fd3c2;--on-brand:#10201b;--brand-t:#9fd3c2;--brand2:#e8a55f;--ok:#7cc4ad;--warn:#e8a55f;--bad:#f08b8b;--me:#2c5f52;--on-me:#fff;color-scheme:dark}
 :root[data-theme=light]{color-scheme:light}
@@ -278,6 +278,50 @@ body.team [data-src],body.team .selbar [data-k=src]{display:none}
 .lg-b h3{font-size:16px;margin:18px 0 4px;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:700}.lg-b p{line-height:1.55}
 .tk-jobs{margin:6px 0 4px}.tk-jobs[hidden],.sec-h[hidden]{display:none}.tk-jobs>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:40px;cursor:pointer;font-size:17px}.tk-jobs>summary::-webkit-details-marker{display:none}.tk-jobs>summary svg{transition:transform .18s;color:var(--muted)}.tk-jobs[open]>summary svg{transform:rotate(90deg)}.sec-h{font-size:17px;margin:18px 0 8px}
 .dock button{width:56px}.dock .dot{right:12px}
+/* center button (Wadner): states are set by center.js */
+:root{--footer-surface:var(--bg);--shell-bg:#141816;--emerald-bright:#34d399;--emerald-top:#1e9e56;--forest-base:#0f5132;--text-muted:#9ca3af;--shell-shade:rgba(0,0,0,.42);--wl-label:#34b06a}
+[data-mode=light]{--shell-bg:#fff;--shell-shade:rgba(15,81,50,.16);--wl-label:#167744;--text-muted:#5f6673}
+.wadner-nav-btn{position:relative;display:inline-flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border:none;padding:0;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.wadner-icon-shell{position:relative;width:52px;height:52px;border-radius:50%;background:var(--shell-bg);display:grid;place-items:center;box-shadow:0 6px 18px var(--shell-shade),0 0 0 1px rgba(30,158,86,0.25);transition:transform 0.22s cubic-bezier(0.34,1.56,0.64,1),box-shadow 0.25s ease}
+.wadner-nav-btn:active .wadner-icon-shell{transform:scale(0.92)}
+.wadner-svg{width:44px;height:44px;display:block;overflow:visible}
+.wadner-ring-group{transform-box:view-box;transform-origin:100px 100px}
+.wadner-comet-arc{opacity:0;transition:opacity 0.25s ease}
+.wadner-wave-path{transform-box:view-box;transform-origin:100px 100px;transition:transform 0.25s cubic-bezier(0.34,1.56,0.64,1)}
+.wadner-footer-label{font-size:10px;font-weight:600;line-height:1;letter-spacing:0.02em;color:var(--wl-label);transition:color 0.2s ease}
+.wadner-status-dot{position:absolute;top:1px;right:1px;width:11px;height:11px;border-radius:50%;border:2px solid var(--footer-surface);opacity:0;transform:scale(0.35);pointer-events:none;transition:opacity 0.2s ease,transform 0.25s cubic-bezier(0.34,1.56,0.64,1),background-color 0.2s ease}
+.wadner-ripple{position:absolute;inset:0;border-radius:50%;border:2px solid var(--emerald-bright);opacity:0;pointer-events:none}
+.wadner-nav-btn.is-tapped .wadner-ripple{animation:wadnerTapRipple 0.45s ease-out forwards}
+.wadner-nav-btn.is-tapped .wadner-wave-path{animation:wadnerWaveSnap 0.32s cubic-bezier(0.34,1.56,0.64,1)}
+.wadner-nav-btn[data-state="running"] .wadner-ring-group{animation:wadnerOrbitSpin 2.2s linear infinite}
+.wadner-nav-btn[data-state="running"] .wadner-comet-arc{opacity:1}
+.wadner-nav-btn[data-state="running"] .wadner-svg{animation:pureEmeraldBreathe 2.1s ease-in-out infinite}
+.wadner-nav-btn[data-state="running"] .wadner-icon-shell{animation:shellEmeraldGlow 2.1s ease-in-out infinite}
+.wadner-nav-btn[data-state="running"] .wadner-footer-label{color:var(--emerald-bright)}
+.wadner-nav-btn[data-state="completed"] .wadner-status-dot{opacity:1;transform:scale(1);background-color:#22c55e}
+.wadner-nav-btn[data-state="completed"] .wadner-icon-shell{animation:emeraldDoublePulse 0.9s ease-out 1}
+.wadner-nav-btn[data-state="feedback"] .wadner-status-dot{opacity:1;transform:scale(1);background-color:#f59e0b}
+.wadner-nav-btn[data-state="feedback"] .wadner-icon-shell{animation:amberFeedbackThrob 2.2s ease-in-out infinite}
+.wadner-nav-btn[data-state="error"] .wadner-status-dot{opacity:1;transform:scale(1);background-color:#ef4444}
+.wadner-nav-btn[data-state="error"] .wadner-icon-shell{animation:errorMicroShake 0.42s ease-in-out 1}
+.wadner-nav-btn[data-state="syncing"] .wadner-status-dot{opacity:1;transform:scale(1);background-color:#38bdf8}
+.wadner-nav-btn[data-state="offline"] .wadner-status-dot{opacity:1;transform:scale(1);background-color:#9ca3af}
+.wadner-nav-btn[data-state="offline"] .wadner-footer-label{color:var(--text-muted)}
+@keyframes wadnerOrbitSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes pureEmeraldBreathe{0%,100%{filter:drop-shadow(0 0 1px rgba(15,81,50,0.35)) brightness(0.95)}50%{filter:drop-shadow(0 0 7px rgba(52,211,153,0.65)) brightness(1.35)}}
+@keyframes shellEmeraldGlow{0%,100%{box-shadow:0 6px 18px var(--shell-shade),0 0 0 1px rgba(30,158,86,0.25)}50%{box-shadow:0 6px 22px rgba(52,211,153,0.28),0 0 0 1.5px rgba(52,211,153,0.65)}}
+@keyframes wadnerTapRipple{0%{transform:scale(0.95);opacity:0.8}100%{transform:scale(1.45);opacity:0}}
+@keyframes wadnerWaveSnap{0%{transform:scaleY(1)}45%{transform:scaleY(1.25)}100%{transform:scaleY(1)}}
+@keyframes emeraldDoublePulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,0.55)}45%{box-shadow:0 0 0 10px rgba(34,197,94,0)}70%{box-shadow:0 0 0 4px rgba(34,197,94,0.35)}100%{box-shadow:0 0 0 12px rgba(34,197,94,0)}}
+@keyframes amberFeedbackThrob{0%,100%{box-shadow:0 6px 18px var(--shell-shade),0 0 0 1px rgba(245,158,11,0.3)}50%{box-shadow:0 6px 20px rgba(245,158,11,0.24),0 0 0 1.5px rgba(245,158,11,0.65)}}
+@keyframes errorMicroShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-3px)}}
+.dock .wadner-nav-btn,.dock .wadner-nav-btn.on{width:64px;height:auto;border-radius:12px;background:transparent;display:inline-flex;gap:4px;padding:0}
+.wadner-footer-label{white-space:nowrap}
+[data-mode=light] .wadner-nav-btn[data-state="running"] .wadner-footer-label{color:#0f7a43}
+.wadner-nav-btn[data-state="listening"] .wadner-icon-shell{animation:shellEmeraldGlow 1.4s ease-in-out infinite}
+.wadner-nav-btn[data-state="listening"] .wadner-wave-path{animation:wadnerWaveSnap .8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.wadner-nav-btn *{animation:none!important;transition:none!important}}
+.logo.mark,[data-mode=light] .logo.mark{background:none;border-radius:50%;overflow:visible}.logo.mark svg{width:114%;height:114%;margin:-7%;display:block}.top .logo.mark{width:32px;height:32px}.empty-chat .logo.mark{width:76px;height:76px}
 .accs{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:0 0 14px}
 .acc{border-bottom:1px solid var(--line)}.acc:last-child{border-bottom:0}
 .acc>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:13px 14px;cursor:pointer;min-height:52px}
@@ -446,14 +490,15 @@ details.help summary{cursor:pointer;color:var(--brand-t);font-weight:600}
 </style>
 </head>
 <body class="chat">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="wlRing" x1="100" y1="16" x2="100" y2="184" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#23a35f"/><stop offset=".5" stop-color="#1a7f49"/><stop offset="1" stop-color="#0f5132"/></linearGradient><linearGradient id="wlWave" x1="100" y1="70" x2="100" y2="146" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#25a35f"/><stop offset=".45" stop-color="#1c8a50"/><stop offset="1" stop-color="#12552f"/></linearGradient><symbol id="wlMark" viewBox="0 0 200 200"><circle cx="100" cy="100" r="81" fill="none" stroke="url(#wlRing)" stroke-width="6.5"/><path fill="url(#wlWave)" d="M123.8 145.5C125.3 145.1 126.8 144 127.8 142.4C128.6 141.3 128.7 141 130.6 135.1C131.3 133.1 131.9 131.1 132 130.7C132.2 130.3 132.8 128.4 133.5 126.3C134.1 124.3 134.8 122.2 135 121.6C135.2 121.1 135.8 119.2 136.4 117.4C137.7 113.4 140.8 103.9 141.1 102.9C141.8 100.9 142.9 101.1 144 103.4C144.9 105.6 145.4 106.4 145.9 107.1C147.6 109.4 150.3 110.7 154.4 111.3C155.7 111.5 180.2 111.5 180.2 111.3C180.2 111.2 180.2 110.4 180.4 109.5C180.5 108.6 180.6 107.9 180.5 107.8C180.5 107.8 176.7 107.8 175.8 107.7C168.3 107.2 162.8 106.6 161.4 106.2C158.1 105.1 155.6 102.8 154.2 99.5C153.5 98 149.3 86.8 147.4 81.4C146.6 79.1 146.3 78.6 145.8 78C143.6 76.1 139.3 76.8 138.2 79.2C138 79.5 135.8 86.1 133.2 93.9C130.6 101.7 127.2 111.8 125.7 116.4C124.2 120.9 122.7 125.2 122.5 126C122.2 126.8 122 127.5 122 127.6C121.9 127.7 121.6 126.8 121.3 125.7C119.2 118.8 117.7 113.9 116.8 110.8C116.3 109.3 115.6 106.8 115.1 105.2C114.6 103.7 114.2 102.3 114.1 102.1C114.1 101.9 113.8 101 113.5 100.1C113.3 99.2 112.8 97.7 112.5 96.6C112.2 95.6 111.7 93.9 111.3 92.8C110.1 88.5 107.8 81 107.3 79.2C107.1 78.2 106.7 77 106.6 76.6C104.9 71.1 98.7 69.6 95.2 73.9C94.4 74.9 94 75.8 93 79.3C92 83 92 82.9 90.6 87.6C88.4 94.9 83.9 110 81.7 117.1C80.1 122.5 79.4 124.7 78.7 126.8C78.5 127.7 78.5 127.6 78.1 126.3C77.9 125.7 77.1 122.8 76.3 120C75.5 117.1 74.7 114.5 74.6 114.2C74.6 113.9 74.3 113.1 74.1 112.3C73.7 110.7 72.6 106.8 71.5 103.1C71.1 101.6 70.2 98.4 69.5 96.1C67.1 87.7 66.4 85.1 65.7 82.4C64.8 79.4 64.7 78.9 64 78.3C62.6 76.7 59.7 76.7 58.3 78.2C57.8 78.8 57.6 79.2 54.6 86.8C50.7 96.4 50.7 96.5 48.9 98.4C46.1 101.4 43.5 102.3 36.2 102.7C30.7 103 29.9 103 26.1 103.2L19.2 103.4L19.3 104.6C19.3 105.3 19.4 106.1 19.4 106.4L19.5 106.9L25.1 106.9C40.5 106.5 52.6 106.8 56.1 107.7C61.3 109.1 64.1 112.7 66 120.5C66.7 123.4 67.2 125.3 67.6 127.1C67.8 128.1 68.2 129.8 68.5 130.9C68.8 132 69.1 133.6 69.3 134.4C70.8 141 71 141.5 72.4 143C76.1 146.9 82.6 145.7 84.7 140.9C84.8 140.6 85.2 139.3 85.6 138.2C86.6 134.6 87.8 130.3 89.1 126.2C89.4 125.3 90 123.1 90.6 121.3C91.9 116.9 92 116.4 93 113.3C93.4 111.9 94.1 109.5 94.5 108.1C95 106.7 95.5 105 95.7 104.4C95.8 103.8 96.2 102.7 96.4 102.1C96.5 101.5 96.8 100.5 97 100C97.1 99.5 97.8 97.3 98.4 95.2C99.1 93.1 99.7 91 99.8 90.5C100 90 100.1 89.6 100.2 89.6C100.2 89.6 100.8 91.5 102.7 97.8C102.9 98.5 103.3 99.9 103.6 100.9C104 102 104.8 104.6 105.4 106.9C106.1 109.1 106.8 111.5 107.1 112.2C107.3 113 107.7 114.2 107.9 115C108.8 118.1 109.9 121.5 110.3 123.1C110.6 124 110.9 125.1 111 125.4C111.6 127.5 113 132.2 114.3 136.5C115.3 140.1 115.6 141 116.1 141.9C117.7 144.8 120.7 146.3 123.8 145.5Z"/></symbol></defs></svg>
 <header class="top">
-  <button class="menubtn" id="menu" aria-label="Open menu: chats, notes and reminders" aria-expanded="false"><span class="logo">W</span><h1 id="title">Wadner Labs</h1><span class="chev" id="chev"></span><i class="dot" id="menu-dot" hidden></i></button><span class="spacer"></span>
+  <button class="menubtn" id="menu" aria-label="Open menu: chats, notes and reminders" aria-expanded="false"><span class="logo mark"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#wlMark"/></svg></span><h1 id="title">Wadner Labs</h1><span class="chev" id="chev"></span><i class="dot" id="menu-dot" hidden></i></button><span class="spacer"></span>
   <div class="space" id="space" role="radiogroup" aria-label="Personal or Team"><button type="button" role="radio" data-sp="me"><span data-ic="user"></span><i></i><b>Personal</b></button><button type="button" role="radio" data-sp="team"><span data-ic="users"></span><i></i><b>Team</b></button></div>
   <button class="iconbtn" id="gear" title="Settings" aria-label="Settings"></button>
 </header>
 <div class="drawer-back" id="drawer-back"></div>
 <aside class="drawer" id="drawer" aria-label="Chats, notes and reminders">
-  <div class="dr-top"><span class="logo">W</span><b>Wadner Labs</b><button class="iconbtn" id="dr-close" aria-label="Close menu"></button></div>
+  <div class="dr-top"><span class="logo mark"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#wlMark"/></svg></span><b>Wadner Labs</b><button class="iconbtn" id="dr-close" aria-label="Close menu"></button></div>
   <div class="dr-body" id="dr-body"></div>
   <div class="dr-foot"><button class="dr-i" id="dr-settings"><span id="dr-gear"></span><span class="tx"><b>Settings</b></span></button></div>
 </aside>
@@ -703,7 +748,7 @@ details.help summary{cursor:pointer;color:var(--brand-t);font-weight:600}
 </form>
 
 
-<nav class="dock" aria-label="Wadner Labs"><button data-go="feed" aria-label="Feed" title="Feed"><span data-ic="feed"></span></button><button data-go="notes" aria-label="Notes" title="Notes"><span data-ic="note"></span></button><button data-go="chat" class="on" aria-label="Chat" title="Chat"><span data-ic="chat"></span></button><button data-go="rem" aria-label="Reminders" title="Reminders"><span data-ic="bell"></span><i class="dot" id="dock-dot" hidden></i></button><button data-go="tasks" aria-label="Tasks" title="Tasks"><span data-ic="tasks"></span><i class="dot" id="tk-dot" hidden></i></button></nav>
+<nav class="dock" aria-label="Wadner Labs"><button data-go="feed" aria-label="Feed" title="Feed"><span data-ic="feed"></span></button><button data-go="notes" aria-label="Notes" title="Notes"><span data-ic="note"></span></button><button class="wadner-nav-btn on" type="button" data-go="chat" id="wadnerCenterBtn" data-state="idle" aria-label="Chat"><span class="wadner-icon-shell"><span class="wadner-ripple" aria-hidden="true"></span><svg class="wadner-svg" width="44" height="44" viewBox="0 0 200 200" fill="none" aria-hidden="true" ><defs><linearGradient id="wadnerWaveGrad" x1="100" y1="19" x2="100" y2="181" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1E9E56"/><stop offset="55%" stop-color="#167744"/><stop offset="100%" stop-color="#0F5132"/></linearGradient><linearGradient id="wadnerOrbitGrad" x1="100" y1="19" x2="100" y2="181" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#6EE7B7"/><stop offset="30%" stop-color="#34D399"/><stop offset="65%" stop-color="#1E9E56"/><stop offset="100%" stop-color="#0F5132"/></linearGradient><linearGradient id="wadnerOfflineGrad" x1="100" y1="19" x2="100" y2="181" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#6B7280"/><stop offset="100%" stop-color="#4B5563"/></linearGradient><clipPath id="wadnerCenterClip"><circle cx="100" cy="100" r="81"/></clipPath></defs><g class="wadner-ring-group"><circle class="wadner-ring-circle" cx="100" cy="100" r="81" stroke="url(#wadnerWaveGrad)" stroke-width="6.5"/><circle class="wadner-comet-arc" cx="100" cy="100" r="81" stroke="url(#wadnerOrbitGrad)" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="145 365"/></g><g clip-path="url(#wadnerCenterClip)"><path class="wadner-wave-path" fill="url(#wadnerWaveGrad)" d="M 12 103.5 C 34 103, 44 101, 49.5 94 C 53 89.5, 56 81.5, 58.5 76.5 C 60 73.5, 64.5 73.5, 66 77 L 79 127.5 L 94.5 74.5 C 96.2 69.5, 103.8 69.5, 105.5 74.5 L 121 127.5 L 134 77 C 135.5 73.5, 140 73.5, 141.5 76.5 C 144 81.5, 147 89.5, 150.5 94 C 156 101, 166 103, 188 103.5 L 188 107.2 C 167 107.2, 154 108.5, 147.5 104 C 144.5 102, 142.5 98, 141 95.5 C 140 94, 138.5 94, 137.8 96 L 126.5 137.5 C 124.2 145.5, 115.2 145.5, 112.8 137.5 L 100 91 L 87.2 137.5 C 84.8 145.5, 75.8 145.5, 73.5 137.5 L 62.2 96 C 61.5 94, 60 94, 59 95.5 C 57.5 98, 55.5 102, 52.5 104 C 46 108.5, 33 107.2, 12 107.2 Z"/></g></svg><span class="wadner-status-dot" aria-hidden="true"></span></span><span class="wadner-footer-label" id="wadnerFooterLabel" translate="no" aria-hidden="true">Wadner</span></button><button data-go="rem" aria-label="Reminders" title="Reminders"><span data-ic="bell"></span><i class="dot" id="dock-dot" hidden></i></button><button data-go="tasks" aria-label="Tasks" title="Tasks"><span data-ic="tasks"></span><i class="dot" id="tk-dot" hidden></i></button></nav>
 <div class="actbar" id="actbar" role="status" aria-live="polite" hidden><span id="actbar-t"></span><button id="actbar-b">Undo</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -716,5 +761,6 @@ details.help summary{cursor:pointer;color:var(--brand-t);font-weight:600}
 <script src="help.js"></script>
 <script src="legal.js"></script>
 <script src="space.js"></script>
+<script src="center.js"></script>
 </body>
 </html>
