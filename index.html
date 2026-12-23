@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src https:; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src https:; font-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
@@ -19,8 +19,9 @@
 <link rel="icon" href="icons/icon-192.png">
 <title>Wadner Labs</title>
 <style>
+@font-face{font-family:"Inter";src:url("fonts/inter.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 :root{--bg:#fff;--panel:#fff;--soft:#f3f3f5;--line:#e6e6e8;--ink:#111;--muted:#66666b;--brand:#1d7256;--on-brand:#fff;--brand-t:#1d7256;--brand2:#1d7256;--ok:#1d7256;--warn:#a84c00;--bad:#c8261a;--me:#111;--on-me:#fff;
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;--serif:ui-serif,"New York",Georgia,serif;
+  --font:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;--serif:var(--font);
   --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);--tabh:74px}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141413;--panel:#1e1e1c;--soft:#2a2a27;--line:#34332f;--ink:#efede8;--muted:#a19d94;--brand:#9fd3c2;--on-brand:#10201b;--brand-t:#9fd3c2;--brand2:#e8a55f;--ok:#7cc4ad;--warn:#e8a55f;--bad:#f08b8b;--me:#2c5f52;--on-me:#fff;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#141413;--panel:#1e1e1c;--soft:#2a2a27;--line:#34332f;--ink:#efede8;--muted:#a19d94;--brand:#9fd3c2;--on-brand:#10201b;--brand-t:#9fd3c2;--brand2:#e8a55f;--ok:#7cc4ad;--warn:#e8a55f;--bad:#f08b8b;--me:#2c5f52;--on-me:#fff;color-scheme:dark}
@@ -362,6 +363,11 @@ body.team [data-src],body.team .selbar [data-k=src]{display:none}
 .tk-form{gap:4px}.tk-kind{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:4px}
 .tk-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px}.tk-grid .field{margin:6px 0;min-width:0}.tk-grid .field:only-child{grid-column:1/-1}
 .tk-form .field{display:block}.tk-li>svg:last-child{color:var(--muted);flex:none}
+.tk-cm{border-top:1px solid var(--line);padding:9px 0 3px}.tk-cm:first-child{border-top:0}.tk-cm .meta{display:flex;gap:8px;align-items:center;min-height:26px}.tk-cm .meta b{color:var(--ink)}.tk-cm .meta button{margin-left:auto;border:0;background:transparent;color:var(--muted);width:36px;height:32px;display:grid;place-items:center;padding:0}.tk-cm .meta svg{width:15px;height:15px}.tk-cm p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+.tk-addcm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px;align-items:end}.tk-addcm textarea{width:100%;min-height:44px;resize:none;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 12px;line-height:1.35}
+[data-mode=light] .tk-addcm textarea{background:var(--soft);border-color:transparent}
+.tk [data-un]{white-space:nowrap}.fold [data-archdone]{margin:8px 0 4px}
+#cx-team-box{margin-bottom:12px}#cx-team-box .row{row-gap:8px}.tm-steps{padding-left:20px;margin:0 0 8px}.tm-steps li{margin:0 0 9px;line-height:1.45}.tm-people{margin-top:8px}.tm-people>div{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;border-top:1px solid var(--line)}.tm-people small{display:block;color:var(--muted);font-size:12.5px}
 .tk-addsub{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
 .tk-acts{display:grid;gap:8px;margin:16px 0 6px}.tk-acts.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.tk-acts.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .tk-acts .btn{justify-content:center;min-width:0;padding-left:6px;padding-right:6px}
@@ -426,7 +432,7 @@ details.help summary{cursor:pointer;color:var(--brand-t);font-weight:600}
 .wiz.in{opacity:1;transform:none}
 .wz-top{display:flex;align-items:center;gap:12px;padding:0 14px 8px}.wz-bar{flex:1;height:6px;border-radius:9px;background:var(--soft);overflow:hidden}.wz-bar i{display:block;height:100%;background:var(--brand);border-radius:9px;transition:width .25s}
 .wz-body{flex:1;overflow:auto;padding:6px 18px 20px;max-width:560px;width:100%;margin:0 auto}
-.wz-body h2{font-family:var(--serif,Georgia,serif);font-size:26px;line-height:1.15;margin:10px 0 6px}.wz-body .lead{color:var(--muted);margin:0 0 12px}
+.wz-body h2{font-family:var(--font);font-size:26px;line-height:1.15;margin:10px 0 6px}.wz-body .lead{color:var(--muted);margin:0 0 12px}
 .wz-why{padding-left:18px;margin:0 0 14px}.wz-why li{margin:6px 0}
 .wz-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.wz-2 .field,.wz-2 input,.wz-2 select{min-width:0;max-width:100%}
 .wz-body input[type=date],.wz-body input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;box-sizing:border-box;min-height:44px;text-align:left}
@@ -672,6 +678,14 @@ details.help summary{cursor:pointer;color:var(--brand-t);font-weight:600}
     </div></div>
     <div class="sgroup"><div class="acc-group">Connections</div>
     <div class="accs">
+    <details class="acc" id="cx-team">
+      <summary><span class="acc-ic" data-ic="users"></span><b>Team sharing (Supabase)</b><span class="acc-sub"></span><span class="acc-chev" data-ic="chevr"></span></summary>
+      <div class="acc-body">
+      <p class="small">Share Team notes, tasks, comments and reminders between phones, through your own Supabase project. Personal is never part of it.</p>
+      <div id="cx-team-box"></div>
+      <div class="row"><button class="btn ghost sm" type="button" data-help="share">How team sharing works</button><button class="btn ghost sm" type="button" data-help="apart">Keeping Personal and Team apart</button></div>
+      </div>
+    </details>
     <details class="acc" id="cx-jobs">
       <summary><span class="acc-ic" data-ic="tasks"></span><b>Team jobs (GitHub)</b><span class="acc-sub"></span><span class="acc-chev" data-ic="chevr"></span></summary>
       <div class="acc-body">
@@ -777,6 +791,7 @@ details.help summary{cursor:pointer;color:var(--brand-t);font-weight:600}
 <script src="help.js"></script>
 <script src="legal.js"></script>
 <script src="space.js"></script>
+<script src="team.js"></script>
 <script src="center.js"></script>
 </body>
 </html>

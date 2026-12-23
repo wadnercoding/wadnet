@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.24.0';
+const VERSION='1.25.0';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=(m,ms=2200)=>{const t=$('toast');t.textContent=m;t.classList.add('in');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('in'),ms);};
@@ -8,7 +8,7 @@ const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const today=()=>ymd(new Date());
 
 /* ---------- icons ---------- */
-const P={chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+const P={box:'<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/>',chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
   note:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
   bell:'<path d="M18 16V11a6 6 0 1 0-12 0v5l-2 2h16z"/><path d="M10 21a2 2 0 0 0 4 0"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -53,7 +53,7 @@ const DB={db:null,
 const S={lab:null,prof:null,docs:[],ups:[],cx:null,space:'me'};
 /* two spaces, Personal ('me') and Team, each with its own items. S.notes, S.tasks and the rest read and write the space you are in,
    and dk() gives that space's storage key, so the rest of the app needs no special cases. */
-const spNew=()=>({notes:[],rems:[],tasks:[],chats:[],chat:[],cur:null,taskChat:null,preset:null}),SP={me:spNew(),team:spNew()};
+const spNew=()=>({notes:[],rems:[],tasks:[],chats:[],chat:[],cur:null,taskChat:null,preset:null,draft:null}),SP={me:spNew(),team:spNew()};
 Object.keys(SP.me).forEach(k=>Object.defineProperty(S,k,{get:()=>SP[S.space][k],set:v=>{SP[S.space][k]=v;}}));
 const inTeam=()=>S.space==='team',dk=k=>inTeam()?'team:'+k:k;
 const AIK='wadnet.ai',MODEK='wadnet.aimode';
@@ -117,7 +117,7 @@ function buildDocs(){const L=inTeam()?null:S.lab,D=[];const add=(kind,title,text
   S.notes.forEach(n=>add('My note',n.title,n.text+(n.tags&&n.tags.length?'\nTags: '+n.tags.join(', '):''),{note:n.id,date:n.updated}));
   if(inTeam())jb.list.forEach(j=>add('Paid job',j.title,[JST[j.st],j.fee!=null&&'Fee: '+usd(j.fee),j.who&&'With: '+j.who,j.time&&'Time: '+j.time,j.area&&'Area: '+j.area,j.desc,...j.steps.map(s=>'- '+s)].filter(Boolean).join('\n'),{job:j.n}));
   else S.ups.forEach(u=>add('Source update · '+u.section,u.title,u.text+(u.applied?'\n(Added to your data file)':'\n(Waiting for your next data file)'),{up:u.id}));
-  S.tasks.forEach(x=>{const p=x.parent&&S.tasks.find(y=>y.id===x.parent);add(x.parent?'Sub-task':'Task',x.title,[x.done?'(done)':'(open)',x.project&&'Project: '+x.project,p&&'Part of: '+p.title,x.due&&'Due '+x.due,x.desc].filter(Boolean).join('\n'),{task:x.id});});
+  S.tasks.forEach(x=>{const p=x.parent&&S.tasks.find(y=>y.id===x.parent);add(x.parent?'Sub-task':'Task',x.title,[tkArch(x)?'(archived)':x.done?'(done)':'(open)',x.project&&'Project: '+x.project,p&&'Part of: '+p.title,x.due&&'Due '+x.due,x.desc,...tkCms(x).map(c=>'Comment: '+c.text)].filter(Boolean).join('\n'),{task:x.id});});
   S.rems.forEach(r=>add('Reminder',r.title,`${r.date} ${r.time}${r.done?' (done)':''}${r.note?'\n'+r.note:''}`,{rem:r.id}));
   D.forEach(d=>d.lc=(d.kind+' '+d.title+' '+d.text).toLowerCase());S.docs=D;if(typeof memTouch==='function')memTouch();}
 
@@ -299,7 +299,7 @@ function emptyChat(){if(S.chat.length||thread.querySelector('.msg,.results'))ret
     thread.querySelector('[data-start=wiz]').onclick=wizard;thread.querySelector('[data-start=file]').onclick=()=>openSet('datacard');return;}
   const sugs=tm?['Which jobs are open, and what should we do first?','Plan this as team tasks:','Remind me to review jobs Friday at 10']:P?['Weekly check-in',F&&`What's my next step on “${F.t.slice(0,60)}”?`,'I have a new idea: is it worth my time?'].filter(Boolean):['What should I focus on this week?','Remind me to call the dentist Friday at 10','Save a note: ideas for the weekend'];
   thread.insertAdjacentHTML('beforeend',`<div class="empty-chat"><div class="logo mark"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#wlMark"/></svg></div><b>${P&&P.name?'What can I help with, '+esc(P.name)+'?':tm?'What is the team working on?':'What can I help with?'}</b><p class="small">${K?(tm?'Ask about your team\'s jobs, tasks, notes or reminders. Your personal data stays out of this chat.':F?word('Your #1 focus')+': '+esc(F.t)+'. '+word('Ask anything, or attach photos, videos or files with +.'):'Ask about your projects, tasks, notes or reminders. Attach photos, videos or files with +.'):'Search works now. Add an AI key in Settings for answers.'}</p>
-    <div class="hub" role="group" aria-label="Shortcuts">${[['tasks','tasks','Tasks',S.tasks.filter(t=>!t.done&&!t.parent).length],['notes','note','Notes',S.notes.length],['rem','bell','Reminders',S.rems.filter(r=>!r.done).length]].map(([v,ic,n,c])=>`<button class="hub-t" data-hub="${v}">${I(ic)}<b>${n}</b>${c?`<small>${c}</small>`:''}</button>`).join('')}</div>
+    <div class="hub" role="group" aria-label="Shortcuts">${[['tasks','tasks','Tasks',tkLive().filter(t=>!t.done).length],['notes','note','Notes',S.notes.length],['rem','bell','Reminders',S.rems.filter(r=>!r.done).length]].map(([v,ic,n,c])=>`<button class="hub-t" data-hub="${v}">${I(ic)}<b>${n}</b>${c?`<small>${c}</small>`:''}</button>`).join('')}</div>
     <div class="hub-set">${tm?`<button class="btn sm" data-hub="repo">${I('link','sm')}${jobCf().repo?'Team jobs settings':'Connect a repo'}</button>`:`<button class="btn sm" data-hub="setup">${I('spark','sm')}${P?'Edit my profile':'Set up my profile'}</button>`}<button class="btn sm" data-hub="settings">${I('gear','sm')}Settings</button></div>
     <div class="sugs">${sugs.map(s=>`<button class="sug">${esc(s)}</button>`).join('')}</div></div>`);
   thread.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>b.dataset.hub==='setup'?wizard():b.dataset.hub==='repo'?(jobCf().repo?openSet('cx-jobs'):jobSetup()):go(b.dataset.hub));
@@ -307,11 +307,11 @@ function emptyChat(){if(S.chat.length||thread.querySelector('.msg,.results'))ret
 function meHTML(m){return `<div class="msg me">${(m.atts||[]).length?`<div class="atts">${m.atts.map((a,i)=>attHTML(a,i)).join('')}</div>`:''}${m.text?esc(m.text).replace(/\n/g,'<br>'):''}</div>`;}
 function bindAtts(el,atts){el.querySelectorAll('.att').forEach(x=>x.onclick=()=>viewAtt(atts[+x.dataset.i]));}
 function aiHTML(m){return `<div class="msg ai" data-q="${esc(m.q||'')}"><div class="who">${I('spark','sm')}${esc(m.model||'Wadner Labs')}</div>${(m.out||[]).length?`<div class="gen">${m.out.map((a,i)=>`<button class="gen-i" data-g="${i}" aria-label="Open">${safeImg(a.full)||safeImg(a.thumb)?`<img src="${safeImg(a.full)||safeImg(a.thumb)}" alt="Generated">`:''}${a.kind==='video'?`<span class="play">${I('video')}</span>`:''}</button>`).join('')}</div>`:''}${m.err?`<p style="color:var(--bad)">${esc(m.err)}</p>`:`${cxSteps(m.steps)}${m.json?`<pre class="cx-pre">${esc(m.text)}</pre>`:`<div class="md">${md(m.text)}</div>`}${m.data?`<details class="small muted"><summary>${word('Data pulled out first')}</summary><pre class="cx-pre">${esc(m.data)}</pre></details>`:''}${(m.mem||[]).length?`<details class="small muted"><summary>${word('From your memory store')} (${m.mem.length})</summary>${m.mem.map(x=>`<div>${esc(x)}</div>`).join('')}</details>`:''}`}${m.props||''}
-  ${m.err?'':`<div class="acts"><button data-note>${I('note','sm')}Note</button><button data-rem>${I('bell','sm')}Reminder</button><button data-task>${I('tasks','sm')}Task</button><button data-src>${I('db','sm')}Source</button><button data-copy aria-label="Copy">${I('copy','sm')}</button></div>`}</div>`;}
+  ${m.err?'':`<div class="acts"><button data-note>${I('note','sm')}Note</button><button data-rem>${I('bell','sm')}Reminder</button><button data-task>${I('tasks','sm')}Task</button>${inTeam()?'':`<button data-src>${I('db','sm')}Source</button>`}<button data-copy aria-label="Copy">${I('copy','sm')}</button></div>`}</div>`;}
 function bindAI(el,m){el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>viewAtt(m.out[+b.dataset.g]));const n=el.querySelector('[data-note]');if(!n)return;
   el.querySelector('[data-task]').onclick=()=>tkFromAnswer(m.text||m.q,m.q);
-  if((m.out||[]).length){n.onclick=()=>{addNote({title:(m.q||'Generated').slice(0,120),text:m.text===m.q?'':m.text,tags:[m.out[0].kind==='video'?'video':'image'],atts:m.out.map(keepAtt)});toast('Saved to Notes');};el.querySelector('[data-rem]').onclick=()=>sheet('rem',m.q||m.text,m.q);el.querySelector('[data-src]').onclick=()=>sheet('src',m.text,m.q);return;}
-  n.onclick=()=>sheet('note',m.text,m.q);el.querySelector('[data-rem]').onclick=()=>sheet('rem',m.text,m.q);el.querySelector('[data-src]').onclick=()=>sheet('src',m.text,m.q);
+  if((m.out||[]).length){n.onclick=()=>{addNote({title:(m.q||'Generated').slice(0,120),text:m.text===m.q?'':m.text,tags:[m.out[0].kind==='video'?'video':'image'],atts:m.out.map(keepAtt)});toast('Saved to Notes');};el.querySelector('[data-rem]').onclick=()=>sheet('rem',m.q||m.text,m.q);{const s=el.querySelector('[data-src]');if(s)s.onclick=()=>sheet('src',m.text,m.q);};return;}
+  n.onclick=()=>sheet('note',m.text,m.q);el.querySelector('[data-rem]').onclick=()=>sheet('rem',m.text,m.q);{const s=el.querySelector('[data-src]');if(s)s.onclick=()=>sheet('src',m.text,m.q);};
   const c=el.querySelector('[data-copy]');if(c)c.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(m.text).then(()=>toast('Copied'));};}
 function append(html){thread.querySelector('.empty-chat')?.remove();$('terms').hidden=true;thread.insertAdjacentHTML('beforeend',html);return thread.lastElementChild;}
 function renderChat(){thread.innerHTML='';S.chat.forEach(t=>{const me=append(meHTML(t));bindAtts(me,t.atts||[]);if(t.a||t.err){const ai=append(aiHTML({text:t.a,err:t.err,q:t.q,out:t.out,model:t.model,steps:t.steps,json:t.json,data:t.data,mem:t.mem}));bindAI(ai,{q:t.q,text:t.a,out:t.out});}});emptyChat();tkBanner();drawTerms();}
@@ -480,7 +480,7 @@ $('composer').onsubmit=e=>{e.preventDefault();const v=q.value.trim(),atts=pendin
 
 /* ---------- notes: full-width rows; swipe left for Delete; tap to open a full-screen note with a back arrow ---------- */
 let editing=null,formAtts=[],noteDirty=false;
-async function saveAll(){await DB.set(dk('notes'),S.notes);await DB.set(dk('rems'),S.rems);buildDocs();badge();drawDrawer();}
+async function saveAll(){await DB.set(dk('notes'),S.notes);await DB.set(dk('rems'),S.rems);buildDocs();badge();drawDrawer();if(inTeam())tmTouch();}
 function addNote(n){const now=Date.now();const x={id:uid(),title:n.title||'Untitled',text:n.text||'',tags:(n.tags||[]).map(t=>t.trim()).filter(Boolean),atts:n.atts||[],created:now,updated:now};S.notes.unshift(x);saveAll();drawNotes();return x;}
 function openNote(id){const n=id?S.notes.find(x=>x.id===id):null;if(id&&!n)return;editing=n?n.id:null;formAtts=n?(n.atts||[]).slice():[];noteDirty=false;
   $('n-title').value=n?n.title:'';$('n-text').value=n?n.text:'';$('n-tags').value=n?(n.tags||[]).join(', '):'';drawFormAtts();$('n-del').hidden=!n;$('n-pin').classList.toggle('on',!!(n&&n.pinned));
@@ -658,12 +658,12 @@ $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
     const str=(v,n)=>String(v??'').slice(0,n),clean1=n=>({id:str(n.id,40)||uid(),title:str(n.title,200)||'Untitled',text:str(n.text,200000),tags:Array.isArray(n.tags)?n.tags.map(x=>str(x,40)).slice(0,20):[],created:+n.created||Date.now(),updated:+n.updated||Date.now(),atts:Array.isArray(n.atts)?n.atts:[]});
     let a=0;const put=(T,j)=>{j.notes=(Array.isArray(j.notes)?j.notes:[]).filter(Boolean).map(clean1);j.reminders=(Array.isArray(j.reminders)?j.reminders:[]).filter(r=>r&&okDate(r.date)).map(r=>({id:str(r.id,40)||uid(),title:str(r.title,200),date:r.date,time:okTime(r.time)?r.time:'09:00',note:str(r.note,5000),pri:remPri(r.pri),flag:FLAGS.includes(r.flag)?r.flag:'',done:!!r.done,created:+r.created||Date.now(),...(r.kind==='checkin'?{kind:'checkin'}:{}),...(r.repeat==='weekly'?{repeat:'weekly'}:{})}));
       const ids=new Set(T.notes.map(n=>n.id)),rids=new Set(T.rems.map(r=>r.id)),tids=new Set(T.tasks.map(x=>x.id));j.notes.forEach(n=>{if(!ids.has(n.id)){T.notes.push({...n,atts:(n.atts||[]).map(dec)});a++;}});j.reminders.forEach(r=>{if(!rids.has(r.id)){T.rems.push(r);a++;}});
-      (Array.isArray(j.tasks)?j.tasks:[]).filter(x=>x&&x.title&&!tids.has(String(x.id))).slice(0,3000).forEach(x=>{T.tasks.push({id:str(x.id,40)||uid(),key:str(x.key,120),title:str(x.title,200),desc:str(x.desc,20000),project:str(x.project,60),parent:x.parent?str(x.parent,40):null,order:+x.order||0,due:okDate(x.due)?x.due:'',done:!!x.done,created:+x.created||Date.now(),updated:+x.updated||Date.now(),src:str(x.src,10),chats:[]});a++;});};
+      (Array.isArray(j.tasks)?j.tasks:[]).filter(x=>x&&x.title&&!tids.has(String(x.id))).slice(0,3000).forEach(x=>{T.tasks.push({id:str(x.id,40)||uid(),key:str(x.key,120),title:str(x.title,200),desc:str(x.desc,20000),project:str(x.project,60),parent:x.parent?str(x.parent,40):null,order:+x.order||0,due:okDate(x.due)?x.due:'',done:!!x.done,arch:+x.arch||0,comments:tmComments(x.comments),created:+x.created||Date.now(),updated:+x.updated||Date.now(),src:str(x.src,10),chats:[]});a++;});};
     j.source_updates=(j.source_updates||[]).map(u=>({id:str(u.id,40)||uid(),section:str(u.section,60),title:str(u.title,200),text:str(u.text,20000),from:str(u.from,500),at:+u.at||Date.now(),applied:!!u.applied}));
     const uids=new Set(S.ups.map(u=>u.id));(j.source_updates||[]).forEach(u=>{if(!uids.has(u.id)){S.ups.push(u);a++;}});await DB.set('ups',S.ups);drawUps();put(SP.me,j);put(SP.team,j.team&&typeof j.team==='object'?j.team:{});for(const [p,T] of [['',SP.me],['team:',SP.team]])for(const k of ['notes','rems','tasks'])await DB.set(p+k,T[k]);await tkSave();drawTasks();{const P=cx().presets,pid=new Set(P.map(p=>p.id));(Array.isArray(j.presets)?j.presets:[]).filter(p=>p&&p.name&&!pid.has(String(p.id))).slice(0,100).forEach(p=>{P.push({id:str(p.id,40)||uid(),name:str(p.name,60),text:str(p.text,12000),schema:str(p.schema,20000),m:'',x:''});a++;});await cxSave();cxDraw();drawChip();}if(j.profile&&!hasProf()){await saveProf(j.profile);a++;}
     await saveAll();drawNotes();drawRems();drawDue();toast(a+' item'+(a===1?'':'s')+' restored');}catch(err){alert(err.message);}};
 $('wipe').onclick=async()=>{if(!confirm('Erase everything Wadner Labs keeps on this phone: your profile, the loaded data file copy, notes, reminders, tasks, chats, connections and keys? Save a backup first. This can\'t be undone.'))return;
-  await DB.clear();localStorage.removeItem(CK);localStorage.removeItem(AK);CONNS=null;LK.off();drawLock();S.lab=null;S.prof=null;SP.me=spNew();SP.team=spNew();S.space='me';localStorage.removeItem(SPK);S.cx=null;hookSeen=null;jb={list:[],me:'',admin:false,push:false,at:0};cxDraw();jobBox();tkBadge();drawTasks();S.ups=[];drawUps();buildDocs();labState();drawConns();drawNotes();drawRems();drawDue();status();renderChat();toast('Erased');};
+  await DB.clear();localStorage.removeItem(CK);localStorage.removeItem(AK);CONNS=null;LK.off();drawLock();S.lab=null;S.prof=null;SP.me=spNew();SP.team=spNew();S.space='me';localStorage.removeItem(SPK);S.cx=null;hookSeen=null;jb={list:[],me:'',admin:false,push:false,at:0};tmBase=null;q.value='';pending=[];drawPending();cxDraw();jobBox();tmBox();tkBadge();drawTasks();S.ups=[];drawUps();buildDocs();labState();drawConns();drawNotes();drawRems();drawDue();status();renderChat();toast('Erased');};
 
 function markApplied(){const done=new Set(((S.lab||{}).my_wadnet_notes||{}).applied_update_ids||[]);let n=0;S.ups.forEach(u=>{if(done.has(u.id)&&!u.applied){u.applied=true;n++;}});if(n){DB.set('ups',S.ups);toast(n+' source update'+(n>1?'s are':' is')+' now in your data file');}}
 function drawUps(){const box=$('ups');if(!box)return;box.innerHTML=S.ups.length?S.ups.map(u=>`<div class="item" data-id="${esc(u.id)}"><div class="h"><b>${esc(u.title)}</b><span class="meta">${u.applied?'In the lab':'Waiting'}</span></div><div class="meta">${esc(u.section)} · ${new Date(u.at).toLocaleDateString(LOC(),{month:'short',day:'numeric'})}</div><div class="body">${esc(u.text.length>300?u.text.slice(0,300)+'…':u.text)}</div>
@@ -866,7 +866,7 @@ function labState(){drawData();}
   try{if(LK.upgradeWith){const code=LK.upgradeWith;delete LK.upgradeWith;await LK.set(code);await reseal(false);toast('Your data is now encrypted');}}
   catch(e){toast('Could not encrypt your data. Try turning the app lock off and on.');}
   await loadConns();
-  try{S.lab=await DB.get('lab')||null;S.prof=(await DB.get('prof'))?cleanProf(await DB.get('prof')):null;S.notes=await DB.get('notes')||[];S.rems=await DB.get('rems')||[];S.tasks=await DB.get('tasks')||[];S.ups=await DB.get('ups')||[];S.cx={...cxNew(),...(await DB.get('connect')||{})};S.chats=await DB.get('chats')||[];S.cur=await DB.get('cur')||null;
+  try{S.lab=await DB.get('lab')||null;S.prof=(await DB.get('prof'))?cleanProf(await DB.get('prof')):null;S.notes=await DB.get('notes')||[];S.rems=await DB.get('rems')||[];S.tasks=await DB.get('tasks')||[];S.ups=await DB.get('ups')||[];S.cx={...cxNew(),...(await DB.get('connect')||{})};cxSides();S.chats=await DB.get('chats')||[];S.cur=await DB.get('cur')||null;
     for(const k of ['notes','rems','tasks','chats'])SP.team[k]=await DB.get('team:'+k)||[];
     const old=await DB.get('chat');if(old&&old.length&&!S.chats.length){S.chats=[{id:uid(),created:old[0].at||Date.now(),updated:Date.now(),title:(old.find(x=>x.q)||{}).q||'Earlier chat',turns:old}];S.cur=S.chats[0].id;DB.set(dk('chats'),S.chats);DB.set('chat',[]);}
     S.cur=null;S.chat=[];DB.set(dk('cur'),null);
@@ -874,7 +874,7 @@ function labState(){drawData();}
     const jt=new Set(SP.me.tasks.filter(t=>/^gh:/.test(t.key||'')&&!t.parent).map(t=>t.id));if(jt.size){const mv=t=>jt.has(t.id)||jt.has(t.parent);SP.team.tasks.push(...SP.me.tasks.filter(mv));SP.me.tasks=SP.me.tasks.filter(t=>!mv(t));await DB.set('team:tasks',SP.team.tasks);await DB.set('tasks',SP.me.tasks);}
     S.space=localStorage.getItem(SPK)==='team'?'team':'me';}/* every launch opens a fresh chat; earlier chats stay in the drawer */catch(e){toast('Storage is unavailable in this browser mode.');}
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-  buildDocs();hookTasks();status();drawOffline();drawFeed();cxDraw();drawDue();tkBadge();renderChat();sync();atBottom();jobStart().catch(()=>{});
+  buildDocs();hookTasks();status();drawOffline();drawFeed();cxDraw();drawDue();tkBadge();renderChat();sync();atBottom();jobStart().catch(()=>{});tmStart().catch(()=>{});
   new ResizeObserver(sync).observe($('composer'));
   $('upd').onclick=()=>checkUpdate(true);
   const drawLang=()=>{const box=$('lang-opts');if(!box)return;box.innerHTML=Object.entries(LANGS).map(([k,v])=>`<label translate="no"><input type="radio" name="lang" value="${k}"${lang()===k?' checked':''}><span>${v}</span></label>`).join('');

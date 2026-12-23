@@ -2,9 +2,13 @@
    Addresses, tokens and presets are saved with DB.set('connect'), so they are encrypted with everything else when the app
    lock is on. Nothing is sent anywhere until you add it here. What a server or tool returns is data, never instructions. */
 'use strict';
-const cxNew=()=>({mcp:[],tools:[],mem:null,presets:[],hooks:[],jobs:null});
+const cxNew=()=>({mcp:[],tools:[],mem:null,presets:[],hooks:[],jobs:null,team:null});
 const cx=()=>S.cx||(S.cx=cxNew());
 async function cxSave(){await DB.set('connect',cx());}
+/* every tool, server, preset and webhook belongs to Personal, to Team or to both, so nothing you set up for one side runs in the other.
+   Ones saved before this rule: webhooks about jobs go to Team, everything else to Personal */
+const CX_SIDES=[['me','Personal only'],['team','Team only'],['both','Personal and Team']],cxSide=x=>(CX_SIDES.find(s=>s[0]===x.sp)||CX_SIDES[0])[1],cxHere=x=>x.sp==='both'||x.sp===(inTeam()?'team':'me'),cxNow=()=>inTeam()?'team':'me';
+function cxSides(){const C=S.cx;let n=0;for(const k of ['mcp','tools','presets','hooks'])(C[k]||[]).forEach(x=>{if(!CX_SIDES.some(s=>s[0]===x.sp)){x.sp=k==='hooks'&&(x.events||[]).some(e=>/^job_/.test(e))?'team':'me';n++;}});if(n)cxSave();}
 const cxStr=(v,n)=>String(v??'').trim().slice(0,n);
 function cxURL(u,local){let x;try{x=new URL(String(u||'').trim());}catch(e){throw new Error(word('Enter a full https:// address.'));}
   if(x.protocol!=='https:'||x.username||x.password)throw new Error(word('Enter a full https:// address.'));return x;}
@@ -66,12 +70,12 @@ async function mcpTools(s){let out=[],cur;for(let i=0;i<10;i++){const r=await mc
   return out.filter(t=>t&&t.name).slice(0,100).map(t=>({name:String(t.name).slice(0,128),desc:cxStr(t.description,1000),schema:t.inputSchema&&typeof t.inputSchema==='object'?t.inputSchema:{type:'object',properties:{}},ro:!!(t.annotations&&t.annotations.readOnlyHint===true)}));}
 function mcpText(r){const t=(r.content||[]).map(c=>c.type==='text'?c.text:c.type==='resource'&&c.resource&&c.resource.text?c.resource.text:`[${c.type||'item'}]`).join('\n');
   return t||(r.structuredContent?JSON.stringify(r.structuredContent):'(empty)');}
-function mcpEdit(s){s=s||{id:uid(),name:'',url:'',token:'',on:true,auto:false,tools:[]};let tools=null;
-  const read=f=>({...s,name:cxStr(f.name.value,40)||'MCP server',url:cxURL(f.url.value).href,token:cxStr(f.token.value,4000)||(f.notok.checked?'':s.token),on:f.on.checked,auto:f.auto.checked});
+function mcpEdit(s){s=s||{sp:cxNow(),id:uid(),name:'',url:'',token:'',on:true,auto:false,tools:[]};let tools=null;
+  const read=f=>({...s,name:cxStr(f.name.value,40)||'MCP server',url:cxURL(f.url.value).href,token:cxStr(f.token.value,4000)||(f.notok.checked?'':s.token),on:f.on.checked,auto:f.auto.checked,sp:f.sp.value});
   const load=async(f,say)=>{const x=read(f);say(word('Connecting…'));tools=await mcpTools(x);say(`${tools.length} ${word('tools found')}: ${tools.slice(0,12).map(t=>t.name).join(', ')}${tools.length>12?'…':''}`);return x;};
   cxSheet(s.url?'Edit MCP server':'Add an MCP server','plug',cxField('Name','name',s.name,{ph:'e.g. GitHub',max:40,prose:true})+cxField('Server URL','url',s.url,{ph:'https://example.com/mcp',mode:'url',max:1000})
     +cxField('Token (optional)','token',s.token,{type:'password',ph:'Paste the token',max:4000})+(s.token?cxCheck('Remove the saved token','notok',false):'<input type="checkbox" name="notok" hidden>')
-    +cxCheck('On: the AI can use this server','on',s.on)+cxCheck('Run its read-only tools without asking me','auto',s.auto)
+    +cxSelect('Where it works','sp',CX_SIDES,s.sp)+cxCheck('On: the AI can use this server','on',s.on)+cxCheck('Run its read-only tools without asking me','auto',s.auto)
     +`<p class="small muted">${word('Turn this on only for a server you trust: it decides which of its tools count as read-only.')}</p>`,
     async(f,say)=>{const x=await load(f,say);x.tools=tools;cxPut(cx().mcp,x);await cxSave();closeSheet();cxDraw();toast(word('Saved'));},{test:'Test',onTest:load});}
 
@@ -92,14 +96,14 @@ async function rtRun(t,args){args=args||{};const body=rtCheck(t);
   const h=rtHeaders(t),o={method:t.method,headers:h,redirect:'error'};if(body!=null&&t.method!=='GET'){o.body=JSON.stringify(fill(body));if(!Object.keys(h).some(k=>/^content-type$/i.test(k)))h['content-type']='application/json';}
   const tm=cxTimeout(45000);try{const r=await fetch(url,{...o,signal:tm.signal});const txt=(await r.text()).slice(0,20000);if(!r.ok)throw new Error(`HTTP ${r.status}: ${txt.slice(0,400)}`);return txt||`(HTTP ${r.status}, empty)`;}
   catch(e){if(e.name==='AbortError')throw new Error(word('The server took too long.'));throw cxNet(e);}finally{tm.end();}}
-function rtEdit(t){t=t||{id:uid(),name:'',desc:'',method:'POST',url:'',headers:'',inputs:'',body:'',on:true,auto:false};
-  const read=f=>{const x={...t,name:cxStr(f.name.value,60),desc:cxStr(f.desc.value,1000),method:f.method.value,url:cxStr(f.url.value,2000),headers:f.headers.value.slice(0,6000),inputs:f.inputs.value.slice(0,4000),body:f.body.value.slice(0,20000),on:f.on.checked,auto:f.method.value==='GET'&&f.auto.checked};
+function rtEdit(t){t=t||{sp:cxNow(),id:uid(),name:'',desc:'',method:'POST',url:'',headers:'',inputs:'',body:'',on:true,auto:false};
+  const read=f=>{const x={...t,name:cxStr(f.name.value,60),desc:cxStr(f.desc.value,1000),method:f.method.value,url:cxStr(f.url.value,2000),headers:f.headers.value.slice(0,6000),inputs:f.inputs.value.slice(0,4000),body:f.body.value.slice(0,20000),on:f.on.checked,auto:f.method.value==='GET'&&f.auto.checked,sp:f.sp.value};
     if(!x.name)throw new Error(word('Give the tool a name.'));if(!x.desc)throw new Error(word('Say what the tool does, so the AI knows when to use it.'));rtCheck(x);return x;};
   const el=cxSheet(t.url?'Edit tool':'Add a tool','link',cxField('Tool name','name',t.name,{ph:'e.g. Turn on office lights',max:60,prose:true})+cxField('What it does (the AI reads this)','desc',t.desc,{area:1,h:60,max:1000,prose:true,ph:'e.g. Turns the office lights on or off.'})
     +cxSelect('Method','method',['GET','POST','PUT','PATCH','DELETE'].map(m=>[m,m]),t.method)+cxField('URL','url',t.url,{ph:'https://api.example.com/lights/{room}',mode:'url',max:2000})
     +cxField('Inputs, one per line (name: what it is)','inputs',t.inputs,{area:1,h:66,ph:'room: which room\nstate: on or off'})+cxField('Headers, one per line (Name: value)','headers',t.headers,{area:1,h:60,max:6000,ph:'Authorization: Bearer …'})
     +cxField('JSON body (optional)','body',t.body,{area:1,h:80,max:20000,ph:'{"state":"{state}"}'})
-    +cxCheck('On: the AI can use this tool','on',t.on)+cxCheck('Run without asking me (GET only)','auto',t.auto)
+    +cxSelect('Where it works','sp',CX_SIDES,t.sp)+cxCheck('On: the AI can use this tool','on',t.on)+cxCheck('Run without asking me (GET only)','auto',t.auto)
     +`<div data-try></div>`,
     async f=>{cxPut(cx().tools,read(f));await cxSave();closeSheet();cxDraw();toast(word('Saved'));},{test:'Test',onTest:async(f,say,el)=>{const x=read(f),box=el.querySelector('[data-try]'),ins=rtInputs(x);
       const have=[...box.querySelectorAll('[data-in]')];if(ins.length&&have.map(i=>i.dataset.in).join()!==ins.map(i=>i.k).join()){box.innerHTML=`<p class="small"><b>${word('Sample inputs')}</b></p>`+ins.map(i=>`<label class="field"><span>${esc(i.k)}</span><input data-in="${esc(i.k)}" placeholder="${esc(i.d)}"></label>`).join('');say(word('Fill in the sample inputs, then tap Test again.'));return;}
@@ -108,9 +112,9 @@ function rtEdit(t){t=t||{id:uid(),name:'',desc:'',method:'POST',url:'',headers:'
 /* ---------- the tools the AI gets, in one shape for every provider ---------- */
 const TOOL_MAX=20000;
 function cxTools(){const out=[],used=new Set();const nm=s=>{let b=String(s).replace(/[^a-zA-Z0-9_-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,52)||'tool',n=b,i=2;while(used.has(n))n=b+'_'+i++;used.add(n);return n;};
-  cx().tools.filter(t=>t.on).forEach(t=>out.push({name:nm(t.name),label:t.name,from:new URL(t.url.replace(RT_IN,'x')).hostname,desc:t.desc,auto:t.auto&&t.method==='GET',
+  cx().tools.filter(t=>t.on&&cxHere(t)).forEach(t=>out.push({name:nm(t.name),label:t.name,from:new URL(t.url.replace(RT_IN,'x')).hostname,desc:t.desc,auto:t.auto&&t.method==='GET',
     schema:{type:'object',properties:Object.fromEntries(rtInputs(t).map(i=>[i.k,{type:'string',description:i.d}])),required:rtInputs(t).map(i=>i.k)},run:a=>rtRun(t,a)}));
-  cx().mcp.filter(s=>s.on).forEach(s=>(s.tools||[]).forEach(t=>out.push({name:nm(t.name),label:t.name,from:s.name,desc:t.desc,schema:t.schema,auto:s.auto&&t.ro,
+  cx().mcp.filter(s=>s.on&&cxHere(s)).forEach(s=>(s.tools||[]).forEach(t=>out.push({name:nm(t.name),label:t.name,from:s.name,desc:t.desc,schema:t.schema,auto:s.auto&&t.ro,
     run:async a=>{const r=await mcpCall(s,'tools/call',{name:t.name,arguments:a||{}});const x=mcpText(r);if(r.isError)throw new Error(x.slice(0,600));return x;}})));
   return out.slice(0,100);}
 /* runs one tool call: asks first unless you allowed it, and hands the model text only */
@@ -235,7 +239,7 @@ function memEdit(){const old=cx().mem,m=old||{type:'supabase',url:'',key:'',col:
   el.querySelector('[data-sql]').onclick=async()=>{const say=t=>el.querySelector('[data-st]').textContent=t;try{const x=await read(f,say);await navigator.clipboard.writeText(await memSQL(x));say(word('Copied. Run it in Supabase, then come back and tap Save.'));}catch(e){say(e.message);}};}
 
 /* ================= 4. presets and structured output ================= */
-const presets=()=>cx().presets,curPreset=()=>presets().find(p=>p.id===S.preset)||null;
+const presets=()=>cx().presets,curPreset=()=>presets().find(p=>p.id===S.preset&&cxHere(p))||null;
 function cfgFor(connId,model){const c=conns().find(x=>x.id===connId&&x.key);return c&&model?{...c,model}:null;}
 const prModels=()=>conns().filter(c=>c.key).flatMap(c=>((c.models||[]).length?c.models:[defModel(c.prov)]).filter(m=>m&&kindOf(m)==='chat').map(m=>[c.id+'|'+m,`${c.name}: ${m}`]));
 const prSplit=v=>{const i=v.indexOf('|');return i<0?['','']:[v.slice(0,i),v.slice(i+1)];};
@@ -255,17 +259,17 @@ async function askJSON(msgs,sys,cfg,schema){const s=strictSchema(schema),sy=sys+
   for(let i=0;i<2;i++){const m=i?[...msgs,{role:'assistant',content:last.slice(0,8000)},{role:'user',content:`That does not match the schema: ${err}. Send the corrected JSON only.`}]:msgs;
     last=await callAI(m,sy,4000,cfg,{schema:s});try{const v=jsonOf(last);err=schemaErr(v,s);if(!err)return v;}catch(e){err=e.message;}}
   throw new Error(word('The answer did not match your schema')+': '+err);}
-function prEdit(p){p=p||{id:uid(),name:'',text:'',schema:'',m:'',x:''};const ms=[['','The model picked in chat'],...prModels()];
+function prEdit(p){p=p||{sp:cxNow(),id:uid(),name:'',text:'',schema:'',m:'',x:''};const ms=[['','The model picked in chat'],...prModels()];
   cxSheet(p.name?'Edit preset':'Add a preset','sliders',cxField('Preset name','name',p.name,{ph:'e.g. Receipt reader',max:60,prose:true})+cxField('Instructions','text',p.text,{area:1,h:120,max:12000,prose:true,ph:'How the AI should work in this preset.'})
     +cxSelect('Model','m',ms,p.m)+cxField('JSON schema (optional)','schema',p.schema,{area:1,h:110,max:20000,ph:'{"type":"object","properties":{"total":{"type":"number"}}}'})
     +cxSelect('Pull the data out first with a fast model (optional)','x',[['','No: one step'],...prModels()],p.x)
-    +`<p class="small muted">${word('With a schema, the answer is JSON that matches it. If you also pick a fast model, that model pulls the data out as JSON and the main model answers from it in plain words. Tools are off while a preset has a schema.')}</p>`,
-    async f=>{const x={...p,name:cxStr(f.name.value,60),text:cxStr(f.text.value,12000),schema:f.schema.value.trim(),m:f.m.value,x:f.x.value};if(!x.name)throw new Error(word('Give the preset a name.'));
+    +cxSelect('Where it works','sp',CX_SIDES,p.sp)+`<p class="small muted">${word('With a schema, the answer is JSON that matches it. If you also pick a fast model, that model pulls the data out as JSON and the main model answers from it in plain words. Tools are off while a preset has a schema.')}</p>`,
+    async f=>{const x={...p,name:cxStr(f.name.value,60),text:cxStr(f.text.value,12000),schema:f.schema.value.trim(),m:f.m.value,x:f.x.value,sp:f.sp.value};if(!x.name)throw new Error(word('Give the preset a name.'));
       if(x.schema){let s;try{s=JSON.parse(x.schema);}catch(e){throw new Error(word('The schema must be valid JSON.'));}if(!s||typeof s!=='object'||!s.type)throw new Error(word('The schema needs a "type", such as "object".'));}
       if(x.x&&!x.schema)throw new Error(word('The fast first step needs a JSON schema.'));cxPut(presets(),x);await cxSave();closeSheet();cxDraw();drawChip();toast(word('Saved'));});}
 function pickPreset(){closeSheet();const el=document.createElement('div');el.className='sheet-wrap';const row=(id,n,s)=>`<button class="dr-i${(S.preset||'')===id?' on':''}" data-p="${esc(id)}">${I('sliders','sm')}<span class="tx"><b>${esc(n)}</b><small>${esc(s)}</small></span>${(S.preset||'')===id?I('check','sm'):''}</button>`;
   el.innerHTML=`<div class="sheet-back"></div><div class="sheet" role="dialog" aria-label="${word('Preset for this chat')}"><div class="grab"></div><div class="sh-h">${I('sliders')}<b>${word('Preset for this chat')}</b><button type="button" class="iconbtn sh-x" aria-label="Close">${I('x','sm')}</button></div>
-    ${row('',word('No preset'),word('Wadner Labs as usual'))}${presets().map(p=>row(p.id,p.name,p.schema?(p.x?word('Two steps'):word('Answers in JSON')):p.text.slice(0,60))).join('')}<button class="dr-more" data-man>${word('Manage presets in Settings')}</button></div>`;
+    ${row('',word('No preset'),word('Wadner Labs as usual'))}${presets().filter(cxHere).map(p=>row(p.id,p.name,p.schema?(p.x?word('Two steps'):word('Answers in JSON')):p.text.slice(0,60))).join('')}<button class="dr-more" data-man>${word('Manage presets in Settings')}</button></div>`;
   document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('in'));el.querySelectorAll('.sheet-back,.sh-x').forEach(b=>b.onclick=closeSheet);el.querySelector('[data-man]').onclick=()=>{closeSheet();openSet('cx-presets');};
   el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{S.preset=b.dataset.p||null;const c=curChat();if(c){c.preset=S.preset;DB.set(dk('chats'),S.chats);}closeSheet();drawChip();});}
 
@@ -283,14 +287,14 @@ async function hookSend(h,ev,d){const id=uid(),kind=hookKind(h.url),line=`${d.li
   try{try{await once();}catch(e){if(!e.retry)throw e;await new Promise(r=>setTimeout(r,3000));await once();}h.last={at:Date.now(),ok:true,kind};}
   catch(e){h.last={at:Date.now(),ok:false,err:cxStr(e.message,160)};throw e;}finally{if(cx().hooks.includes(h)){cxSave();cxDraw();}}}
 /* fire and forget: the app never waits for a webhook */
-function hookFire(ev,d){(S.cx?S.cx.hooks:[]).filter(h=>h.on&&h.events.includes(ev)).forEach(h=>{hookSend(h,ev,d).catch(()=>{});});}
-const hookHas=ev=>!!S.cx&&S.cx.hooks.some(h=>h.on&&h.events.includes(ev));
-function hookEdit(h){h=h||{id:uid(),name:'',url:'',secret:'',events:['task_done'],full:false,on:true};
-  const read=f=>{const x={...h,name:cxStr(f.name.value,40)||'Webhook',url:cxURL(f.url.value).href,secret:cxStr(f.secret.value,400)||h.secret,events:Object.keys(HOOK_EV).filter(k=>f['ev_'+k].checked),full:f.full.checked,on:f.on.checked};if(!x.events.length)throw new Error(word('Pick at least one event.'));return x;};
+function hookFire(ev,d){(S.cx?S.cx.hooks:[]).filter(h=>h.on&&cxHere(h)&&h.events.includes(ev)).forEach(h=>{hookSend(h,ev,d).catch(()=>{});});}
+const hookHas=ev=>!!S.cx&&S.cx.hooks.some(h=>h.on&&cxHere(h)&&h.events.includes(ev));
+function hookEdit(h){h=h||{sp:cxNow(),id:uid(),name:'',url:'',secret:'',events:['task_done'],full:false,on:true};
+  const read=f=>{const x={...h,name:cxStr(f.name.value,40)||'Webhook',url:cxURL(f.url.value).href,secret:cxStr(f.secret.value,400)||h.secret,events:Object.keys(HOOK_EV).filter(k=>f['ev_'+k].checked),full:f.full.checked,on:f.on.checked,sp:f.sp.value};if(!x.events.length)throw new Error(word('Pick at least one event.'));return x;};
   cxSheet(h.url?'Edit webhook':'Add a webhook','send',cxField('Name','name',h.name,{ph:'e.g. Team Slack',max:40,prose:true})+cxField('Webhook URL','url',h.url,{ph:'https://hooks.slack.com/services/…',mode:'url',max:2000})
     +`<p class="small" style="margin:12px 0 2px"><b>${word('Send when')}</b></p>`+Object.entries(HOOK_EV).map(([k,l])=>cxCheck(l,'ev_'+k,h.events.includes(k))).join('')
     +`<p class="small" style="margin:12px 0 2px"><b>${word('What to send')}</b></p>`+cxCheck('Include the full text (answers, task descriptions)','full',h.full)
-    +cxField('Signing secret (optional, for your own server)','secret',h.secret,{type:'password'})+cxCheck('On','on',h.on),
+    +cxField('Signing secret (optional, for your own server)','secret',h.secret,{type:'password'})+cxSelect('Where it works','sp',CX_SIDES,h.sp)+cxCheck('On','on',h.on),
     async f=>{cxPut(cx().hooks,read(f));await cxSave();closeSheet();cxDraw();toast(word('Saved'));},{test:'Send a test',onTest:async(f,say)=>{const x=read(f);say(word('Sending…'));await hookSend(x,'test',{line:'Test from Wadner Labs',data:{test:true}});say(hookKind(x.url)==='slack'?word('Sent. Slack doesn\'t confirm to a web app, so check the channel.'):word('Sent, and the server accepted it.'));}});}
 /* tasks that turned done since the last save; new, imported and restored tasks don't count */
 let hookSeen=null;
@@ -301,9 +305,9 @@ const hookTask=(t,w)=>({line:`${w}: ${t.title}${t.project?` (${t.project})`:''}`
 /* ================= Settings ================= */
 const cxAgo=t=>new Date(t).toLocaleString(LOC(),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 function cxDraw(){if(!$('cx-mcp-list'))return;const C=cx();
-  cxList('cx-mcp-list',C.mcp,s=>({meta:`${esc(new URL(s.url).hostname)} · ${(s.tools||[]).length} ${word('tools')}`,body:esc((s.tools||[]).slice(0,8).map(t=>t.name).join(', '))+((s.tools||[]).length>8?'…':'')}),mcpEdit,'No servers yet.');
-  cxList('cx-tools-list',C.tools,t=>({meta:`${esc(t.method)} · ${esc(new URL(t.url.replace(RT_IN,'x')).hostname)}`,body:esc(t.desc)}),rtEdit,'No tools yet.');
-  cxList('cx-presets-list',C.presets,p=>({meta:esc([p.m?prSplit(p.m)[1]:word('The model picked in chat'),p.schema&&word('Answers in JSON'),p.x&&word('Two steps')].filter(Boolean).join(' · ')),body:esc(p.text.slice(0,140))}),prEdit,'No presets yet.');
+  cxList('cx-mcp-list',C.mcp,s=>({meta:`${word(cxSide(s))} · ${esc(new URL(s.url).hostname)} · ${(s.tools||[]).length} ${word('tools')}`,body:esc((s.tools||[]).slice(0,8).map(t=>t.name).join(', '))+((s.tools||[]).length>8?'…':'')}),mcpEdit,'No servers yet.');
+  cxList('cx-tools-list',C.tools,t=>({meta:`${word(cxSide(t))} · ${esc(t.method)} · ${esc(new URL(t.url.replace(RT_IN,'x')).hostname)}`,body:esc(t.desc)}),rtEdit,'No tools yet.');
+  cxList('cx-presets-list',C.presets,p=>({meta:esc([word(cxSide(p)),p.m?prSplit(p.m)[1]:word('The model picked in chat'),p.schema&&word('Answers in JSON'),p.x&&word('Two steps')].filter(Boolean).join(' · ')),body:esc(p.text.slice(0,140))}),prEdit,'No presets yet.');
   cxList('cx-hooks-list',C.hooks,h=>({meta:`${esc(new URL(h.url).hostname)}${h.last?` · ${h.last.ok?word(h.last.kind==='slack'?'Sent':'Delivered'):word('Failed')} ${esc(cxAgo(h.last.at))}`:''}`,body:h.events.map(e=>esc(word(HOOK_EV[e]||e))).join(' · ')+(h.last&&!h.last.ok?`<br><span style="color:var(--bad)">${esc(h.last.err)}</span>`:'')}),hookEdit,'No webhooks yet.');
   const m=C.mem;$('cx-mem-box').innerHTML=m?`<div class="item"><div class="h"><b>${m.type==='qdrant'?'Qdrant':'Supabase'}</b><span class="meta">${m.on?'':word('Off')}</span></div><div class="meta">${esc(new URL(m.url).hostname)}${m.last?` · ${m.last.n} ${word('pieces in your store')} · ${esc(cxAgo(m.last.at))}`:''}</div>${m.err?`<div class="body small" style="color:var(--bad)">${esc(m.err)}</div>`:''}
       <div class="acts"><button type="button" data-sync>${I('upload','sm')}${word('Save now')}</button><button type="button" data-e>${I('edit','sm')}${word('Edit')}</button><button type="button" class="danger" data-d>${I('trash','sm')}${word('Disconnect')}</button></div><p class="small muted" data-st></p></div>`

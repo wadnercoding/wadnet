@@ -6,13 +6,21 @@ This repository holds only the app's code. It contains no personal data. You loa
 
 ## Personal and Team
 
-The switch in the header changes the whole app between two spaces: feed, notes, chat, reminders and tasks. Each space keeps its own items (`S.space` and `dk()` in `app.js`; Team's are stored under `team:` keys). Each side has a light: green when its data is connected (a data file or profile; a GitHub repo). In Team, the AI doesn't get the personal data file, profile, items or memory store. Only paid jobs are shared with other people; other Team items stay on the phone.
+The switch in the header changes the whole app between two spaces: feed, notes, chat, reminders and tasks. Each space keeps its own items (`S.space` and `dk()` in `app.js`; Team's are stored under `team:` keys). Each side has a light: green when its data is connected (a data file or profile; a GitHub repo or Team sharing). In Team, the AI doesn't get the personal data file, profile, items or memory store.
+
+What keeps the sides apart: every AI question is built from the current space only (`context()`, `owner()`, `buildDocs()`); chats and the unsent message (`S.draft`) belong to a space; you can't switch while an answer is being written; tools, MCP servers, presets and webhooks each have a side (`sp`: me, team or both, checked by `cxHere()`); the memory store holds personal items only; and `team.js` reads `SP.team`, never `S`.
+
+## Team sharing
+
+`team.js` keeps Team notes, tasks (with comments) and reminders the same on every teammate's phone, through the team owner's own Supabase project. Settings → Team sharing makes the setup SQL (`tmSQL`), one-time invites (stored as hashes, 7 days) and the member list. Phones sign in anonymously; joining needs an invite. The tables have row-level security on and no grants: everything goes through functions that check membership. `wl_sync` sends changes and returns what is newer in one call. An item changed by someone else first comes back as a conflict and is merged field by field (`tmMerge`); if both sides rewrote a note or a description, both versions are kept. Chats, attachments, pins and keys are never sent.
 
 ## Offline
 
 `sw.js` keeps a full copy of the app, so it opens with no internet after the first visit. The saved copy is always used first and a new version is downloaded whole in the background, so files never mix versions. **Change `V` in `sw.js` with every release**, or phones keep the old copy. Without internet, a question for the AI searches the phone instead and stays in the box.
 
 ## Logo and center button
+
+The font is Inter (`fonts/inter.woff2`, SIL Open Font License), in the app itself so nothing loads from elsewhere.
 
 The logo is the `#wlMark` symbol at the top of `index.html`, traced from the logo artwork; the files in `icons/` are drawn from the same shape. The round button in the bottom bar (`center.js`) opens the chat and shows the AI's state from any page: idle, running, listening, completed, feedback, error, syncing or offline. In the chat it toggles voice typing, which uses the browser's own speech recognition and never sends a message by itself. Motion stops when the phone asks for reduced motion.
 

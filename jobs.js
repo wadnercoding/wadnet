@@ -70,7 +70,7 @@ function jobPost(t){const k=t?tkKids(t.id):[];cxSheet('Post a job','plus',cxFiel
 const jobTask=j=>SP.team.tasks.find(t=>t.key===`gh:${jb.repo}#${j.n}`);
 function jobAddTask(j){if(jobTask(j)){tkSheet(jobTask(j));return;}tkAdd({key:`gh:${jb.repo}#${j.n}`,title:j.title,project:j.area||jb.repo.split('/')[1],desc:[j.desc,j.fee!=null&&'Fee: '+usd(j.fee),jobURL(j)].filter(Boolean).join('\n\n'),subtasks:j.steps.map((s,i)=>({key:`gh:${jb.repo}#${j.n}:${i}`,title:s}))},null,'github');tkSave();drawTasks();drawJobs();toast(word('Added to Tasks'));}
 /* works on the Team list even if you switched to Personal while the board was loading */
-function jobSyncTasks(){let n=0;jb.list.forEach(j=>{const t=jobTask(j);if(t&&!t.done&&(j.st==='paid'||j.st==='closed')){t.done=true;t.updated=Date.now();n++;}});if(n){if(inTeam()){tkSave();drawTasks();}else DB.set('team:tasks',SP.team.tasks);}if(inTeam())buildDocs();}
+function jobSyncTasks(){let n=0;jb.list.forEach(j=>{const t=jobTask(j);if(t&&!t.done&&(j.st==='paid'||j.st==='closed')){t.done=true;t.updated=Date.now();n++;}});if(n){if(inTeam()){tkSave();drawTasks();}else{DB.set('team:tasks',SP.team.tasks);tmTouch();}}if(inTeam())buildDocs();}
 
 /* ---------- the board ---------- */
 const JST={open:'Available',asked:'Claim waiting',claimed:'Claimed',review:'In review',paid:'Paid',closed:'Closed'};
