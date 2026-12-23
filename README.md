@@ -14,6 +14,16 @@ What keeps the sides apart: every AI question is built from the current space on
 
 `team.js` keeps Team notes, tasks (with comments) and reminders the same on every teammate's phone, through the team owner's own Supabase project. Settings → Team sharing makes the setup SQL (`tmSQL`), one-time invites (stored as hashes, 7 days) and the member list. Phones sign in anonymously; joining needs an invite. The tables have row-level security on and no grants: everything goes through functions that check membership. `wl_sync` sends changes and returns what is newer in one call. An item changed by someone else first comes back as a conflict and is merged field by field (`tmMerge`); if both sides rewrote a note or a description, both versions are kept. Chats, attachments, pins and keys are never sent.
 
+## Feed
+
+`feed.js`. With the Web button on, answers from Claude, ChatGPT and DeepSeek Flash can search the web, show numbered sources, and turn those sources into cards. Three steps:
+
+1. **Find:** `callAI` collects the pages the search returned (`webText`, `webOpenAI`). Gemini is left out: Google's terms don't allow keeping its search links.
+2. **Shape:** in the same answer, the AI writes a short title, one sentence, a topic, optional key points and a quiz (`webSys`). No second AI call.
+3. **Check:** `fdAdd` drops any address the search didn't return, and `fdKind` sets the kind from the address: text, video, music or image. A picture, video or song with two or more key points is mixed. Quizzes are checked and their choices shuffled. If the AI writes no cards, the cited pages are used as they are.
+
+Pictures come only from YouTube thumbnails and Wikipedia or Wikimedia. Players load on tap, from the few hosts named in the page's security policy. The kinds and their colours follow Fami's home feed; its lesson (summary, video, three questions) is where mixed and quiz come from. Cards belong to the space you asked from and stay on the phone.
+
 ## Offline
 
 `sw.js` keeps a full copy of the app, so it opens with no internet after the first visit. The saved copy is always used first and a new version is downloaded whole in the background, so files never mix versions. **Change `V` in `sw.js` with every release**, or phones keep the old copy. Without internet, a question for the AI searches the phone instead and stays in the box.
