@@ -39,11 +39,12 @@ function fdKind(u){const h=fdHost(u);let x;try{x=new URL(u);}catch(e){return {k:
   if(h==='commons.wikimedia.org'&&/^\/wiki\/File:/i.test(x.pathname))return {k:'image',file:decodeURIComponent(x.pathname.slice(6))};
   if((m=h.match(/^([a-z-]{2,12})\.wikipedia\.org$/))&&(m[2]=(x.pathname.match(/^\/wiki\/([^:]+)$/)||[])[1]))return {k:'text',wiki:[m[1],m[2]]};
   return {k:'text'};}
-const FD_FRAME=/^https:\/\/(www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/|open\.spotify\.com\/embed\/|embed\.music\.apple\.com\/|w\.soundcloud\.com\/player\/)/,FD_PIC=/^https:\/\/(i\.ytimg\.com|upload\.wikimedia\.org)\//;
+const FD_FRAME=/^https:\/\/(www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/|open\.spotify\.com\/embed\/|embed\.music\.apple\.com\/|w\.soundcloud\.com\/player\/)/,FD_PIC=/^https:\/\/(i\.ytimg\.com|(upload|thumb)\.wikimedia\.org)\//;
 /* Wikipedia and Wikimedia pictures: free to show with a link back */
 async function fdPicture(it){const K=fdKind(it.url);try{const t=cxTimeout(8000);let p='';
-    if(K.file){const r=await fetch('https://commons.wikimedia.org/w/api.php?origin=*&action=query&format=json&prop=imageinfo&iiprop=url&iiurlwidth=900&titles='+encodeURIComponent(K.file),{signal:t.signal}),j=await r.json();p=Object.values(j.query.pages)[0].imageinfo[0].thumburl;}
-    else if(K.wiki){const r=await fetch(`https://${K.wiki[0]}.wikipedia.org/api/rest_v1/page/summary/${K.wiki[1]}`,{signal:t.signal}),j=await r.json();p=(j.thumbnail||{}).source||'';}
+    if(K.file){const r=await fetch('https://commons.wikimedia.org/w/api.php?origin=*&action=query&format=json&prop=imageinfo&iiprop=url&iiurlwidth=960&titles='+encodeURIComponent(K.file),{signal:t.signal}),j=await r.json();p=Object.values(j.query.pages)[0].imageinfo[0].thumburl;}
+    else if(K.wiki){const r=await fetch(`https://${K.wiki[0]}.wikipedia.org/api/rest_v1/page/summary/${K.wiki[1]}`,{signal:t.signal}),j=await r.json();p=(j.thumbnail||{}).source||'';if((j.originalimage||{}).width>960)p=p.replace(/\/\d+px-(?=[^/]*$)/,'/960px-');}
+    p=String(p||'').split('?')[0];
     t.end();if(FD_PIC.test(p)&&!/\.svg/i.test(p.split('/').pop().replace(/\.svg\.png$/i,''))){it.pic=p;if(it.type==='text')it.type='mixed';return true;}}catch(e){}
   return false;}
 
