@@ -13,7 +13,7 @@ const tkProjects=()=>[...new Set(S.tasks.map(t=>t.project).filter(Boolean))].sor
 const tkLate=t=>!t.done&&t.due&&t.due<today();
 function tkDue(d){if(!d)return '';const t0=new Date(today()+'T00:00'),x=new Date(d+'T00:00'),n=Math.round((x-t0)/864e5);
   return n===0?word('Today'):n===1?word('Tomorrow'):n===-1?word('Yesterday'):x.toLocaleDateString(LOC(),{month:'short',day:'numeric',...(x.getFullYear()!==t0.getFullYear()?{year:'numeric'}:{})});}
-async function tkSave(){S.tasks=S.tasks.slice(0,TK_MAX);await DB.set('tasks',S.tasks);hookTasks();buildDocs();tkBadge();}
+async function tkSave(){S.tasks=S.tasks.slice(0,TK_MAX);await DB.set(dk('tasks'),S.tasks);hookTasks();buildDocs();tkBadge();}
 function tkBadge(){const n=S.tasks.filter(t=>!t.done&&t.due&&t.due<=today()).length,d=$('tk-dot');if(d)d.hidden=!n;}
 function tkNextOrder(parent,project){const sib=S.tasks.filter(t=>t.parent===parent&&(parent||t.project===project));return sib.length?Math.max(...sib.map(t=>t.order||0))+1:1;}
 /* add one task and its sub-tasks; returns the new task */

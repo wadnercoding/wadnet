@@ -5,7 +5,7 @@
    only when the repo's owner made them. The app never moves money. Everything read from GitHub is data and is escaped. */
 'use strict';
 const GH='https://api.github.com',JOBK='jobs',PRX=/https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/;
-let jb={list:[],me:'',admin:false,push:false,at:0},jobView='mine',jobF='open',jobBusy=false,jobErr='';
+let jb={list:[],me:'',admin:false,push:false,at:0},jobF='open',jobBusy=false,jobErr='';
 const jobCf=()=>cx().jobs||{repo:'',label:'job',token:''};
 const jobRepo=v=>{const m=String(v||'').trim().replace(/^https:\/\/github\.com\//i,'').replace(/\.git$|\/+$/g,'').match(/^([\w-]{1,39})\/([\w.-]{1,100})$/);return m&&!/^\.+$/.test(m[2])?m[1]+'/'+m[2]:'';};
 const usd=n=>'$'+(+n||0).toLocaleString('en-US',{minimumFractionDigits:Number.isInteger(+n||0)?0:2,maximumFractionDigits:2});
@@ -67,9 +67,10 @@ function jobPost(t){const k=t?tkKids(t.id):[];cxSheet('Post a job','plus',cxFiel
     closeSheetOnly();return jobDo(async()=>{const r=await gh(`/repos/${jb.repo}/issues`,{method:'POST',body:{title,body,labels:[jobCf().label||'job']}});if(t){t.key=`gh:${jb.repo}#${r.number}`;tkSave();}jobEv('job_posted',{n:r.number,title,fee,desc:f.desc.value},'New job',{});},'Job posted');},{save:'Post the job'});}
 
 /* a job as one of my own tasks; a later refresh updates it instead of adding a copy */
-const jobTask=j=>S.tasks.find(t=>t.key===`gh:${jb.repo}#${j.n}`);
+const jobTask=j=>SP.team.tasks.find(t=>t.key===`gh:${jb.repo}#${j.n}`);
 function jobAddTask(j){if(jobTask(j)){tkSheet(jobTask(j));return;}tkAdd({key:`gh:${jb.repo}#${j.n}`,title:j.title,project:j.area||jb.repo.split('/')[1],desc:[j.desc,j.fee!=null&&'Fee: '+usd(j.fee),jobURL(j)].filter(Boolean).join('\n\n'),subtasks:j.steps.map((s,i)=>({key:`gh:${jb.repo}#${j.n}:${i}`,title:s}))},null,'github');tkSave();drawTasks();drawJobs();toast(word('Added to Tasks'));}
-function jobSyncTasks(){let n=0;jb.list.forEach(j=>{const t=jobTask(j);if(t&&!t.done&&(j.st==='paid'||j.st==='closed')){t.done=true;t.updated=Date.now();n++;}});if(n){tkSave();drawTasks();}}
+/* works on the Team list even if you switched to Personal while the board was loading */
+function jobSyncTasks(){let n=0;jb.list.forEach(j=>{const t=jobTask(j);if(t&&!t.done&&(j.st==='paid'||j.st==='closed')){t.done=true;t.updated=Date.now();n++;}});if(n){if(inTeam()){tkSave();drawTasks();}else DB.set('team:tasks',SP.team.tasks);}if(inTeam())buildDocs();}
 
 /* ---------- the board ---------- */
 const JST={open:'Available',asked:'Claim waiting',claimed:'Claimed',review:'In review',paid:'Paid',closed:'Closed'};
@@ -78,12 +79,12 @@ function jobActs(j){const me=jb.me,A=[],mine=!!me&&j.who===me,b=(k,l,p,x)=>`<but
   else{if(jb.admin){j.req.forEach(r=>A.push(b('give',word('Give to')+' '+r,!j.who,r)));if(j.st==='review'||j.st==='claimed')A.push(b('pay',word('Record payment'),j.st==='review'));if(j.who||j.req.length)A.push(b('reopen',word(j.who?'Reopen':'Clear claims')));}
     if(!jb.admin&&(j.st==='open'||j.st==='asked')&&!(me&&j.req.includes(me)))A.push(b('claim',word('Claim'),true));
     if(mine||(!me&&j.st==='claimed'))A.push(b('submit',word('Hand in'),mine));if(mine||(me&&j.req.includes(me)))A.push(b('release',word('Give back')));}
-  A.push(b('task',jobTask(j)?word('Open my task'):word('Add to my tasks')));return A.join('');}
+  A.push(b('task',jobTask(j)?word('Open my task'):word('Add to tasks')));return A.join('');}
 function jobBind(el,j){el.querySelectorAll('[data-j]').forEach(b=>b.onclick=e=>{e.stopPropagation();({claim:()=>jobClaim(j),release:()=>jobRelease(j),submit:()=>jobSubmit(j),give:()=>jobGive(j,b.dataset.x),pay:()=>jobPay(j),reopen:()=>jobReopen(j),task:()=>{if(jobTask(j))jobClosePage();jobAddTask(j);}})[b.dataset.j]();});}
 const jobWho=j=>j.st==='asked'?j.req.join(', '):j.who;
 const jobMeta=j=>`<span class="jb-st s-${j.st}">${word(JST[j.st])}</span>${jobWho(j)?`<span>${esc(jobWho(j))}</span>`:''}${[j.time,j.level].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}`;
-function drawJobs(){const box=$('jobs');if(!box)return;const c=jobCf();const seg=$('tk-seg');seg.querySelectorAll('[data-v]').forEach(b=>{const on=b.dataset.v===jobView;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});$('tk-mine').hidden=jobView!=='mine';box.hidden=jobView!=='jobs';if(jobView!=='jobs')return;
-  if(!c.repo){box.innerHTML=`<div class="empty-chat"><div class="logo">${I('tasks')}</div><b>${word('Paid jobs from your team\'s repo')}</b><p class="small">${word('Connect a GitHub repo. Its jobs show up here for everyone who connects the same repo, with the fee and who has each one.')}</p><button type="button" class="btn pri" data-c>${word('Connect a repo')}</button></div>`;box.querySelector('[data-c]').onclick=jobSetup;return;}
+function drawJobs(){const box=$('jobs');if(!box)return;const c=jobCf();$('tk-jobs').hidden=!inTeam();$('tk-team-h').hidden=!inTeam();if(!inTeam())return;
+  if(!c.repo){box.innerHTML=`<p class="small muted" style="margin:0 0 10px">${word('Connect a GitHub repo. Its jobs show up here for everyone who connects the same repo, with the fee and who has each one.')}</p><button type="button" class="btn pri" data-c>${I('plus','sm')}${word('Connect a repo')}</button>`;box.querySelector('[data-c]').onclick=()=>jobSetup();return;}
   const L=jb.repo===c.repo?jb.list:[],me=jb.me,sum=(f)=>L.filter(f).reduce((a,j)=>a+((j.paid?j.paid.amt:j.fee)||0),0);
   const F={open:j=>j.st==='open'||j.st==='asked',work:j=>j.st==='claimed'||j.st==='review',paid:j=>j.st==='paid'||j.st==='closed'},FN={open:'Available',work:'In progress',paid:'Done'};
   const tot=jb.admin?[[usd(sum(j=>j.st==='review')),'waiting for your review'],[usd(sum(j=>j.st==='claimed')),'being worked on'],[usd(sum(j=>j.st==='paid')),'paid']]:me?[[usd(sum(j=>F.work(j)&&j.who===me)),'in progress for you'],[usd(sum(j=>j.st==='paid'&&j.who===me)),'paid to you']]:[];
@@ -110,16 +111,16 @@ function jobSetup(pre){const c=jobCf(),r=typeof pre==='string'?pre:c.repo;cxShee
   +cxField('GitHub token (optional)','token',c.token,{type:'password',ph:'Only for one-tap buttons and private repos',max:300})+(c.token?cxCheck('Remove the saved token','notok',false):'<input type="checkbox" name="notok" hidden>')
   +`<details class="small muted"><summary>${word('Which token do I need?')}</summary><p>${word('None, to see jobs in a public repo: Claim copies the comment and opens GitHub for you.')}</p><p>${word('If you own the repo: a fine-grained token for that repo only, with Issues set to Read and write.')}</p><p>${word('If you are on the team: GitHub only accepts a classic token here (public_repo). That token can write to every public repo you can, so most people should skip it.')}</p></details>`,
   async(f,say)=>{const repo=jobRepo(f.repo.value),label=cxStr(f.label.value,50)||'job';if(!repo)throw new Error(word('Write the repo as owner/name.'));const token=cxStr(f.token.value,300)||(f.notok.checked||(c.repo&&repo!==c.repo)?'':c.token);
-    say(word('Checking…'));await gh('/repos/'+repo,{cfg:{token}});cx().jobs={repo,label,token};await cxSave();jb={list:[],me:'',admin:false,push:false,at:0};closeSheet();cxDraw();jobBox();jobView='jobs';go('tasks');toast(word('Connected'));});}
+    say(word('Checking…'));await gh('/repos/'+repo,{cfg:{token}});cx().jobs={repo,label,token};await cxSave();jb={list:[],me:'',admin:false,push:false,at:0};closeSheet();cxDraw();jobBox();setSpace('team');go('tasks');status();toast(word('Connected'));});}
 const jobLink=()=>`${location.origin}${location.pathname}?jobs=${encodeURIComponent(jobCf().repo)}`;
 function jobBox(){const b=$('cx-jobs-box');if(!b)return;const c=jobCf();b.innerHTML=c.repo?`<div class="item"><div class="h"><b>${esc(c.repo)}</b></div><div class="meta">${c.token?word('Token saved'):word('No token: view and copy')} · ${word('label')} “${esc(c.label)}”</div><div class="acts"><button type="button" data-e>${I('edit','sm')}${word('Edit')}</button><button type="button" data-l>${I('link','sm')}${word('Copy team link')}</button><button type="button" class="danger" data-d>${I('trash','sm')}${word('Disconnect')}</button></div></div>`
     :`<button type="button" class="btn pri" data-e>${I('plus','sm')}${word('Connect a repo')}</button>`;
   b.querySelector('[data-e]').onclick=()=>jobSetup();if(!c.repo)return;
   b.querySelector('[data-l]').onclick=()=>navigator.clipboard.writeText(jobLink()).then(()=>toast(word('Link copied. It holds the repo name only, never your token.'),3500));
-  b.querySelector('[data-d]').onclick=async()=>{if(!confirm(word('Disconnect this repo and remove its token? Nothing changes on GitHub.')))return;cx().jobs=null;jb={list:[],me:'',admin:false,push:false,at:0};await cxSave();await DB.set(JOBK,null);cxDraw();jobBox();drawJobs();};}
+  b.querySelector('[data-d]').onclick=async()=>{if(!confirm(word('Disconnect this repo and remove its token? Nothing changes on GitHub.')))return;cx().jobs=null;jb={list:[],me:'',admin:false,push:false,at:0};await cxSave();await DB.set(JOBK,null);cxDraw();jobBox();drawJobs();status();};}
 /* a team link opens the setup with the repo filled in; nothing connects until the person taps Save */
 async function jobStart(){const v=await DB.get(JOBK);if(v&&v.repo===jobCf().repo)jb=v;jobBox();const r=jobRepo(new URLSearchParams(location.search).get('jobs')||'');if(!r)return;history.replaceState(null,'',location.pathname);
-  if(r===jobCf().repo){jobView='jobs';go('tasks');}else jobSetup(r);}
+  if(r===jobCf().repo){setSpace('team');go('tasks');}else jobSetup(r);}
 /* opening the board refreshes it, at most once a minute (GitHub allows 60 reads an hour without a token) */
-function jobFresh(){if(jobView==='jobs'&&jobCf().repo&&(jb.repo!==jobCf().repo||Date.now()-jb.at>60000))jobLoad(true);}
-$('tk-seg').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{jobView=b.dataset.v;drawJobs();jobFresh();});
+function jobFresh(){if(inTeam()&&!offline()&&jobCf().repo&&(jb.repo!==jobCf().repo||Date.now()-jb.at>60000))jobLoad(true);}
+$('tk-jobs').ontoggle=()=>localStorage.setItem('wadnet.jobsopen',$('tk-jobs').open?'1':'0');$('tk-jobs').open=localStorage.getItem('wadnet.jobsopen')!=='0';

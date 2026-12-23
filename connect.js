@@ -201,9 +201,9 @@ notify pgrst, 'reload schema';
 `;}
 /* only notes, tasks and chats you ticked; never the data file, profile, reminders, keys or attachments */
 function memItems(m){const out=[],add=(key,kind,title,body)=>{body=String(body||'').trim();const n=Math.max(1,Math.min(8,Math.ceil(body.length/3000)));for(let i=0;i<n;i++)out.push({key:key+':'+i,kind,title:String(title||'').slice(0,300),body:body.slice(i*3000,(i+1)*3000)});};
-  if(m.notes)S.notes.forEach(n=>add('n'+n.id,'Note',n.title,n.text));
-  if(m.tasks)S.tasks.filter(t=>!t.parent).forEach(t=>add('t'+t.id,'Task',t.title,[t.project&&'Project: '+t.project,t.done?'Done':'Open',t.desc,...tkKids(t.id).map(k=>`- [${k.done?'x':' '}] ${k.title}`)].filter(Boolean).join('\n')));
-  if(m.chats)S.chats.forEach(c=>(c.turns||[]).filter(t=>t.a&&t.q).forEach((t,i)=>add('c'+c.id+i,'Chat',t.q,'Q: '+t.q+'\nA: '+t.a)));
+  if(m.notes)SP.me.notes.forEach(n=>add('n'+n.id,'Note',n.title,n.text));
+  if(m.tasks)SP.me.tasks.filter(t=>!t.parent).forEach(t=>add('t'+t.id,'Task',t.title,[t.project&&'Project: '+t.project,t.done?'Done':'Open',t.desc,...SP.me.tasks.filter(k=>k.parent===t.id).sort((a,b)=>a.order-b.order).map(k=>`- [${k.done?'x':' '}] ${k.title}`)].filter(Boolean).join('\n')));
+  if(m.chats)SP.me.chats.forEach(c=>(c.turns||[]).filter(t=>t.a&&t.q).forEach((t,i)=>add('c'+c.id+i,'Chat',t.q,'Q: '+t.q+'\nA: '+t.a)));
   return out;}
 const memUUID=h=>`${h.slice(0,8)}-${h.slice(8,12)}-5${h.slice(13,16)}-8${h.slice(17,20)}-${h.slice(20,32)}`;
 async function memSync(say=()=>{}){const m=cx().mem;if(!m||!m.on||memBusy)return;memBusy=true;try{const sig=[m.type,m.url,m.col,m.model,m.dim].join('|');let st=await DB.get(MEMK);if(!st||st.sig!==sig)st={sig,done:{}};
@@ -213,7 +213,7 @@ async function memSync(say=()=>{}){const m=cx().mem;if(!m||!m.on||memBusy)return
     m.last={at:Date.now(),n:items.length};delete m.err;await cxSave();say(`${items.length} ${word('pieces in your store')}`);}
   catch(e){m.err=cxStr(e.message,200);await cxSave();throw e;}finally{memBusy=false;}}
 function memTouch(){const m=S.cx&&S.cx.mem;if(!m||!m.on||!m.auto)return;clearTimeout(memTimer);memTimer=setTimeout(()=>memSync().then(cxDraw,cxDraw),20000);}
-async function memRecall(q){const m=cx().mem;if(!m||!m.on||!q)return null;
+async function memRecall(q){const m=cx().mem;if(!m||!m.on||!q||inTeam())return null; /* the store holds personal items, so Team never reads it */
   try{const r=await Promise.race([(async()=>{const [v]=await memEmbed(m,[q.slice(0,4000)],true);return memStore.find(m,v,6);})(),new Promise((o,n)=>setTimeout(()=>n(new Error('slow')),7000))]);
     const hits=(r||[]).filter(x=>x&&x.body&&(x.score==null||x.score>.25));return hits.length?hits:null;}catch(e){m.err=cxStr(e.message,200);return null;}}
 function memEdit(){const old=cx().mem,m=old||{type:'supabase',url:'',key:'',col:'wadner_labs',conn:'',model:'',notes:true,tasks:true,chats:false,auto:true,on:true,pass:[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -267,7 +267,7 @@ function pickPreset(){closeSheet();const el=document.createElement('div');el.cla
   el.innerHTML=`<div class="sheet-back"></div><div class="sheet" role="dialog" aria-label="${word('Preset for this chat')}"><div class="grab"></div><div class="sh-h">${I('sliders')}<b>${word('Preset for this chat')}</b><button type="button" class="iconbtn sh-x" aria-label="Close">${I('x','sm')}</button></div>
     ${row('',word('No preset'),word('Wadner Labs as usual'))}${presets().map(p=>row(p.id,p.name,p.schema?(p.x?word('Two steps'):word('Answers in JSON')):p.text.slice(0,60))).join('')}<button class="dr-more" data-man>${word('Manage presets in Settings')}</button></div>`;
   document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('in'));el.querySelectorAll('.sheet-back,.sh-x').forEach(b=>b.onclick=closeSheet);el.querySelector('[data-man]').onclick=()=>{closeSheet();openSet('cx-presets');};
-  el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{S.preset=b.dataset.p||null;const c=curChat();if(c){c.preset=S.preset;DB.set('chats',S.chats);}closeSheet();drawChip();});}
+  el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{S.preset=b.dataset.p||null;const c=curChat();if(c){c.preset=S.preset;DB.set(dk('chats'),S.chats);}closeSheet();drawChip();});}
 
 /* ================= 5. outbound webhooks ================= */
 const HOOK_EV={answer:'An AI answer finishes',task_done:'A task is done',button:'I tap Send to webhook on a task',job_posted:'A job is posted',job_claimed:'I claim a job',job_assigned:'I give a job to someone',job_submitted:'I submit a job',job_paid:'I record a job as paid'};

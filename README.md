@@ -4,6 +4,18 @@ A personal assistant web app for your phone: search, notes, reminders and AI ans
 
 This repository holds only the app's code. It contains no personal data. You load your own data file on your phone, where it stays in the app's local storage. To start, answer the short setup questions on the first screen, or load a data file (Settings → Your data, where you can also download a template). Either can be edited or removed later; a data file can be disconnected without touching the file. AI requests go from the phone straight to the provider you choose, with your own key. There is no server.
 
+## Personal and Team
+
+The switch in the header changes the whole app between two spaces: feed, notes, chat, reminders and tasks. Each space keeps its own items (`S.space` and `dk()` in `app.js`; Team's are stored under `team:` keys). Each side has a light: green when its data is connected (a data file or profile; a GitHub repo). In Team, the AI doesn't get the personal data file, profile, items or memory store. Only paid jobs are shared with other people; other Team items stay on the phone.
+
+## Offline
+
+`sw.js` keeps a full copy of the app, so it opens with no internet after the first visit. The saved copy is always used first and a new version is downloaded whole in the background, so files never mix versions. **Change `V` in `sw.js` with every release**, or phones keep the old copy. Without internet, a question for the AI searches the phone instead and stays in the box.
+
+## Terms and privacy
+
+`legal.js` holds the Terms and Privacy Policy in all three languages. Update `LEGAL_DATE` when the text changes.
+
 ## Notes and reminders
 
 Notes are full-width rows grouped like iPhone Notes: Pinned, Today, Yesterday, Previous 7 Days, Previous 30 Days, then months and years. Swipe a row right to pin it, or left to show Delete (with Undo). Tap it to open the note full screen, and tap the back arrow to save and go back. Ask sits on each row and inside the note.
@@ -37,7 +49,7 @@ Download a task template from the Tasks tab (the Template button at the top) or 
 
 ## Team jobs
 
-Tasks → Team jobs shows a GitHub repo's paid jobs to everyone who connects the same repo (`jobs.js`). GitHub is the one shared record; there is no server.
+In Team, the Tasks page shows a GitHub repo's paid jobs to everyone who connects the same repo (`jobs.js`). GitHub is the one shared record; there is no server.
 
 - A job is an issue with the job label (`job` unless changed). `Fee: $85`, `Time:`, `Level:` and `Area:` lines and a checklist of steps in the issue fill in the card. Without a token, only people who run the repo can add the label, so nobody else can post a job.
 - What happens to a job is written as comments: `/claim`, `/submit <pull request link>`, `/release`, and from the owner `/reopen` and `/paid 85 @name`. People can write them on github.com too.

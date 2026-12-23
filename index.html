@@ -121,7 +121,6 @@ mark{background:color-mix(in srgb,var(--brand2) 40%,transparent);color:inherit;b
 .cx-pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.45 ui-monospace,Menlo,monospace;background:var(--soft);border-radius:10px;padding:9px 11px;margin:8px 0;max-height:260px;overflow:auto;text-align:left}
 .cx-steps{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--muted);margin-bottom:6px}.cx-steps span{display:flex;align-items:center;gap:5px;overflow-wrap:anywhere}
 .cx-ck{display:flex;align-items:flex-start;gap:9px;flex-wrap:nowrap;margin:0;padding:7px 0;min-height:24px}.cx-ck input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--brand)}
-#tk-seg{display:flex;margin:2px 0 10px}#tk-seg button{flex:1;justify-content:center;padding:9px 10px}
 .jb-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.jb-top .muted{overflow-wrap:anywhere;min-width:0}
 .jb-tot{display:flex;gap:8px;margin:10px 0 4px}.jb-tot>div{flex:1;min-width:0;background:var(--soft);border-radius:13px;padding:9px 11px}.jb-tot b{display:block;font-size:18px}.jb-tot small{display:block;color:var(--muted);font-size:12.5px;line-height:1.3}
 .jb-o{display:block;width:100%;border:0;background:transparent;color:var(--ink);text-align:left;padding:0;font:inherit}.jb-h{display:flex;gap:10px;align-items:flex-start}.jb-h b{flex:1;min-width:0;overflow-wrap:anywhere}.jb-fee{font-weight:700;color:var(--brand-t);white-space:nowrap}.jb-o small{color:var(--muted);font-size:13px}
@@ -267,6 +266,18 @@ body.npage-on{overflow:hidden}
 .set-search{margin:4px 0 10px}
 .acc-btn{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;color:var(--ink);text-align:left;font:inherit;padding:12px 14px;min-height:56px;cursor:pointer}.acc-btn .tx{flex:1;min-width:0}.acc-btn b{display:block;font-weight:600}.acc-btn small{display:block;color:var(--muted);font-size:13.5px;margin-top:1px}
 .hp-t{font-size:26px;margin:2px 0 10px}.hp-s{margin:0 0 16px}.hp-b li{margin:7px 0}.hp-b p{margin:8px 0}.hp-b ol,.hp-b ul{padding-left:22px;margin:6px 0}
+.space{display:flex;gap:2px;flex:none;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:2px}
+.space button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-width:34px;height:32px;border:0;border-radius:99px;background:transparent;color:var(--muted);padding:0 8px;font:600 13px/1 inherit;font-family:inherit;cursor:pointer}
+.space button svg{width:18px;height:18px}.space button b{display:none;font-weight:600}.space button i{width:8px;height:8px;flex:none;border-radius:50%;border:1.5px solid var(--muted);background:transparent}.space button.lit i{background:var(--ok);border-color:var(--ok)}
+.space button:not(.on) i{position:absolute;right:4px;bottom:4px;width:7px;height:7px;background:var(--soft)}.space button.lit:not(.on) i{background:var(--ok)}
+.space button.on{background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px var(--line);padding:0 11px}.space button.on b{display:inline}.space button.on svg{display:none}
+.top .menubtn{min-width:0}.top h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;line-height:1.25}.top .iconbtn,.top .logo,.top .chev{flex:none}.top{gap:8px}@media(max-width:440px){.top h1{font-size:17px}.top .menubtn{gap:6px}.space button{min-width:30px;padding:0 6px;font-size:12.5px;gap:5px}.space button.on{padding:0 9px}}
+body.team [data-src],body.team .selbar [data-k=src]{display:none}
+.strip{display:flex;align-items:center;gap:8px;background:var(--soft);color:var(--ink);border-radius:13px;padding:9px 12px;margin:10px 0 4px;font-size:13.5px;line-height:1.4}.strip span:first-child{flex:1}.strip .iconbtn{width:30px;height:30px;flex:none;border:0;background:transparent}.strip[hidden]{display:none}
+.terms{margin:7px 6px 0;text-align:center;font-size:12px;line-height:1.4;color:var(--muted)}.terms[hidden]{display:none}.terms button{border:0;background:none;padding:3px 0;margin:-3px 0;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.lg-b h3{font-size:16px;margin:18px 0 4px;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:700}.lg-b p{line-height:1.55}
+.tk-jobs{margin:6px 0 4px}.tk-jobs[hidden],.sec-h[hidden]{display:none}.tk-jobs>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:40px;cursor:pointer;font-size:17px}.tk-jobs>summary::-webkit-details-marker{display:none}.tk-jobs>summary svg{transition:transform .18s;color:var(--muted)}.tk-jobs[open]>summary svg{transform:rotate(90deg)}.sec-h{font-size:17px;margin:18px 0 8px}
+.dock button{width:56px}.dock .dot{right:12px}
 .accs{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:0 0 14px}
 .acc{border-bottom:1px solid var(--line)}.acc:last-child{border-bottom:0}
 .acc>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:13px 14px;cursor:pointer;min-height:52px}
@@ -437,7 +448,7 @@ details.help summary{cursor:pointer;color:var(--brand-t);font-weight:600}
 <body class="chat">
 <header class="top">
   <button class="menubtn" id="menu" aria-label="Open menu: chats, notes and reminders" aria-expanded="false"><span class="logo">W</span><h1 id="title">Wadner Labs</h1><span class="chev" id="chev"></span><i class="dot" id="menu-dot" hidden></i></button><span class="spacer"></span>
-  <span class="pill" id="pill-data"><i></i>Data</span>
+  <div class="space" id="space" role="radiogroup" aria-label="Personal or Team"><button type="button" role="radio" data-sp="me"><span data-ic="user"></span><i></i><b>Personal</b></button><button type="button" role="radio" data-sp="team"><span data-ic="users"></span><i></i><b>Team</b></button></div>
   <button class="iconbtn" id="gear" title="Settings" aria-label="Settings"></button>
 </header>
 <div class="drawer-back" id="drawer-back"></div>
@@ -448,6 +459,10 @@ details.help summary{cursor:pointer;color:var(--brand-t);font-weight:600}
 </aside>
 
 <main>
+  <div class="strip" id="offbar" role="status" hidden><span>Offline. Notes, reminders, tasks and search still work; AI answers need internet.</span></div>
+  <div class="strip" id="teamnote" hidden><span>Only paid jobs are shared with your team, through GitHub. Team notes, reminders, tasks and chats stay on this phone.</span><button type="button" class="iconbtn" id="teamnote-x" aria-label="Dismiss"><span data-ic="x"></span></button></div>
+  <!-- FEED -->
+  <section class="view" id="v-feed" hidden><div id="feed"></div></section>
   <!-- CHAT -->
   <section class="view" id="v-chat">
     <div id="due"></div>
@@ -456,14 +471,12 @@ details.help summary{cursor:pointer;color:var(--brand-t);font-weight:600}
 
   <!-- TASKS -->
   <section class="view" id="v-tasks" hidden>
-    <div class="seg jb-seg" id="tk-seg" role="radiogroup" aria-label="View"><button type="button" data-v="mine" role="radio" class="on">My tasks</button><button type="button" data-v="jobs" role="radio">Team jobs</button></div>
-    <div id="tk-mine">
+    <details class="tk-jobs" id="tk-jobs" hidden open><summary><b>Paid jobs</b><span class="acc-chev" data-ic="chevr"></span></summary><div id="jobs"></div></details>
+    <h2 class="sec-h" id="tk-team-h" hidden>Team tasks</h2>
     <div class="toolrow"><label class="search"><span data-ic="search"></span><input id="tk-q" type="search" placeholder="Search tasks" aria-label="Search tasks"></label><button class="btn tbtn" id="tk-sort" type="button">My order</button><button class="addbtn" id="tk-new" aria-label="New task" title="New task"></button></div>
     <div class="toolrow2"><button class="btn sm" id="tk-tpl" type="button"><span data-ic="file"></span>Template</button><label class="btn sm" title="Import a task file (.json or a .md checklist)"><span data-ic="upload"></span>Import<input type="file" id="tk-file" accept=".json,.md,.txt,application/json,text/markdown,text/plain" hidden></label><button class="btn sm" id="tk-exp" type="button"><span data-ic="save"></span>Export</button></div>
     <div class="subbar"><span class="toolnote" id="tk-count"></span><div class="chips" id="tk-chips"></div></div>
     <div id="tasks"></div>
-    </div>
-    <div id="jobs" hidden></div>
   </section>
 
   <!-- NOTES -->
@@ -664,6 +677,7 @@ details.help summary{cursor:pointer;color:var(--brand-t);font-weight:600}
         <li>Chat with the AI toggle on; attach photos, videos, PDFs and files with <b>+</b>. Say “remind me to …” or “save this as a note”.</li>
       </ol>
       <p class="small muted">Your data, notes, reminders and key stay on this phone. When you ask, only your question, any attachments and the matching parts of your data go to the AI provider you set up. Deleting Wadner Labs from the Home Screen can erase its data, so save a backup first.</p>
+      <div class="row"><button class="btn sm" type="button" data-legal="terms">Terms</button><button class="btn sm" type="button" data-legal="privacy">Privacy Policy</button></div>
       <p class="small muted">Version <span id="ver"></span></p>
       <button class="btn ghost" id="upd">Check for updates</button>
       <p class="small muted">Updates keep your chats, notes, reminders, data file and keys. You never need to delete Wadner Labs to update it.</p>
@@ -685,10 +699,11 @@ details.help summary{cursor:pointer;color:var(--brand-t);font-weight:600}
       <button class="send" id="send" type="submit" aria-label="Send" disabled></button>
     </div>
   </div>
+  <p class="terms" id="terms" translate="no" hidden></p>
 </form>
 
 
-<nav class="dock" aria-label="Wadner Labs"><button data-go="chat" class="on" aria-label="Chat" title="Chat"><span data-ic="chat"></span></button><button data-go="tasks" aria-label="Tasks" title="Tasks"><span data-ic="tasks"></span><i class="dot" id="tk-dot" hidden></i></button><button data-go="notes" aria-label="Notes" title="Notes"><span data-ic="note"></span></button><button data-go="rem" aria-label="Reminders" title="Reminders"><span data-ic="bell"></span><i class="dot" id="dock-dot" hidden></i></button></nav>
+<nav class="dock" aria-label="Wadner Labs"><button data-go="feed" aria-label="Feed" title="Feed"><span data-ic="feed"></span></button><button data-go="notes" aria-label="Notes" title="Notes"><span data-ic="note"></span></button><button data-go="chat" class="on" aria-label="Chat" title="Chat"><span data-ic="chat"></span></button><button data-go="rem" aria-label="Reminders" title="Reminders"><span data-ic="bell"></span><i class="dot" id="dock-dot" hidden></i></button><button data-go="tasks" aria-label="Tasks" title="Tasks"><span data-ic="tasks"></span><i class="dot" id="tk-dot" hidden></i></button></nav>
 <div class="actbar" id="actbar" role="status" aria-live="polite" hidden><span id="actbar-t"></span><button id="actbar-b">Undo</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -699,5 +714,7 @@ details.help summary{cursor:pointer;color:var(--brand-t);font-weight:600}
 <script src="connect.js"></script>
 <script src="jobs.js"></script>
 <script src="help.js"></script>
+<script src="legal.js"></script>
+<script src="space.js"></script>
 </body>
 </html>
