@@ -22,6 +22,8 @@ What keeps the sides apart: every AI question is built from the current space on
 2. **Shape:** in the same answer, the AI writes a short title, one sentence, a topic, optional key points and a quiz (`webSys`). No second AI call.
 3. **Check:** `fdAdd` drops any address the search didn't return, and `fdKind` sets the kind from the address: text, video, music or image. A picture, video or song with two or more key points is mixed. Quizzes are checked and their choices shuffled. If the AI writes no cards, the cited pages are used as they are.
 
+Comments are in `talk.js`. Any card takes comments (`it.cms`); `@` lists every connected chat model, and each one mentioned answers under the card, one at a time. A mention sends only that card and its comments, never the data file, notes or chats.
+
 Pictures come only from YouTube thumbnails and Wikipedia or Wikimedia. Players load on tap, from the few hosts named in the page's security policy. The kinds and their colours follow Fami's home feed; its lesson (summary, video, three questions) is where mixed and quiz come from. Cards belong to the space you asked from and stay on the phone.
 
 ## Offline

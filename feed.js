@@ -62,7 +62,7 @@ function fdAdd(q,a,src,model){const by=new Map(src.map(s=>[fdKey(s.url),s])),mad
   if(!made.length)src.filter(s=>s.used).slice(0,3).forEach(s=>put(s,{}));
   const z=fdQuiz(a&&a.quiz);if(z.length&&src.length)made.push({id:uid(),type:'quiz',title:fdS(a.quiz.topic,40)||base.ask.slice(0,60),topic:fdS(a.quiz.topic,24),quiz:z,...base});
   if(!made.length)return made;
-  const L=S.feed;made.forEach(it=>{const i=it.url?L.findIndex(x=>x.url&&fdKey(x.url)===fdKey(it.url)):-1;if(i>=0){it.like=L[i].like;it.pic=it.pic||L[i].pic;L.splice(i,1);}});
+  const L=S.feed;made.forEach(it=>{const i=it.url?L.findIndex(x=>x.url&&fdKey(x.url)===fdKey(it.url)):-1;if(i>=0){it.like=L[i].like;it.pic=it.pic||L[i].pic;if((L[i].cms||[]).length){it.cms=L[i].cms;it.id=L[i].id;}L.splice(i,1);}});
   L.unshift(...made);if(L.length>FD_MAX){let over=L.length-FD_MAX;for(let i=L.length-1;i>=0&&over;i--)if(!L[i].like){L.splice(i,1);over--;}}
   fdSave();drawFeed();const key=dk('feed');Promise.all(made.map(it=>it.type==='text'||it.type==='image'||it.type==='mixed'?fdPicture(it):false)).then(r=>{if(r.some(Boolean)){DB.set(key,L);if(S.feed===L)drawFeed();}});
   return made;}
@@ -98,7 +98,7 @@ function fdCard(it){const K=it.url?fdKind(it.url):{},play=K.src,media=K.k==='vid
     ${top}<div class="fd-b">${it.type==='quiz'?`<p class="fd-t">${esc(it.title)}</p><div data-quiz>${fdQuizHTML(it)}</div>`:`${media?'':`<h3>${esc(it.title)}</h3>`}${it.text?`<p>${esc(it.text)}</p>`:''}${(it.points||[]).length?`<ul>${it.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}`}
       ${it.url?`<a class="fd-s" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${I('link','sm')}<span>${esc(it.site)}</span></a>`:''}
       <button type="button" class="fd-q" data-chat>${word(it.demo?'Try asking':'You asked')}: “${esc(it.ask)}”</button></div>
-    <div class="fd-a"><button type="button" data-like aria-pressed="${!!it.like}">${I('heart','sm')}${word(it.like?'Saved':'Save')}</button><button type="button" data-more>${I('spark','sm')}${word('Ask more')}</button><button type="button" data-note>${I('note','sm')}${word('Note')}</button><button type="button" data-hide aria-label="${word('Remove from feed')}">${I('x','sm')}</button></div></article>`;}
+    <div class="fd-a"><button type="button" data-like aria-pressed="${!!it.like}">${I('heart','sm')}${word(it.like?'Saved':'Save')}</button>${tcBtn(it)}<button type="button" data-more>${I('spark','sm')}${word('Ask more')}</button><button type="button" data-note>${I('note','sm')}${word('Note')}</button><button type="button" data-hide aria-label="${word('Remove from feed')}">${I('x','sm')}</button></div><div class="tc">${tcHTML(it)}</div></article>`;}
 /* a mixed card also counts as the video, song or picture it is built around */
 const fdIs=(x,k)=>x.type===k||x.type==='mixed'&&(m=>k===(m==='text'?'image':m))(fdKind(x.url).k);
 function drawFeed(){const box=$('feed'),X=fdDemo(),L=[...S.feed,...X],intro=!S.feed.some(x=>!x.demo);let top='';if(intro){const c=aiCfg(),ok=webCan(c);
@@ -122,7 +122,7 @@ function drawFeed(){const box=$('feed'),X=fdDemo(),L=[...S.feed,...X],intro=!S.f
     on('[data-note]',()=>{addNote({title:it.title,text:[it.text,...(it.points||[]).map(p=>'- '+p),...(it.quiz||[]).map(x=>`${x.q}\n${x.c[x.a]}${x.why?'. '+x.why:''}`),it.url].filter(Boolean).join('\n\n'),tags:[it.topic||'feed'].filter(Boolean)});toast(word('Saved to Notes'));});
     on('[data-more]',()=>{newChat();setMode(!!aiCfg().key);q.value=word('Tell me more about')+' “'+it.title+'”'+(it.url?' ('+it.url+')':'')+': ';grow();q.focus();});
     on('[data-chat]',()=>{if(it.demo){newChat();setMode(!!aiCfg().key);q.value=it.ask;grow();q.focus();return;}if(it.chat&&S.chats.some(c=>c.id===it.chat))openChat(it.chat);else toast(word('That chat was deleted.'));});
-    if(it.type==='quiz')fdQuizBind(el.querySelector('[data-quiz]'),it);});
+    tcBind(el,it);if(it.type==='quiz')fdQuizBind(el.querySelector('[data-quiz]'),it);});
   if(X.length)fdDemoPics(X);}
 function fdQuizBind(box,it){const s=fdQz[it.id],re=()=>{box.innerHTML=fdQuizHTML(it);fdQuizBind(box,it);};box.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{s.pick=+b.dataset.pick;if(s.pick===it.quiz[s.i].a)s.ok++;re();});
   const n=box.querySelector('[data-next]');if(n){n.onclick=()=>{s.i++;s.pick=null;re();};}const a=box.querySelector('[data-again]');if(a)a.onclick=()=>{fdQz[it.id]={i:0,ok:0,pick:null};re();};}
